@@ -1,0 +1,796 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  CheckCircle2,
+  Clock,
+  LogOut,
+  Mic,
+  MicOff,
+  Package,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  User,
+  Wrench,
+} from "lucide-react";
+
+type Diet = "veg" | "jain" | "eggetarian" | "nonveg";
+
+interface Profile {
+  userId: string;
+  diet: Diet;
+  allergens: string[];
+  budget: number | null;
+  city: string;
+  address: string;
+}
+
+interface CartItem {
+  dishId: string;
+  name: string;
+  vegType: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+interface Cart {
+  restaurantId: string | null;
+  restaurantName: string | null;
+  items: CartItem[];
+  subtotal: number;
+  total: number;
+  etaMinutes: number | null;
+  version: number;
+}
+
+interface Preview {
+  confirmationId: string;
+  restaurantName: string;
+  address: string;
+  total: number;
+  etaMinutes: number;
+  requiresHighValueAck: boolean;
+  overBudget: boolean;
+  budget: number | null;
+  expiresAt: string;
+}
+
+interface Order {
+  id: string;
+  restaurantName: string;
+  total: number;
+  etaMinutes: number;
+  status: string;
+  placedAt: string;
+  items: { dishId: string; name: string; price: number; quantity: number }[];
+}
+
+interface UsualItem {
+  dishId: string;
+  name: string;
+  restaurantName: string;
+  price: number;
+  orderCount: number;
+}
+
+interface ToolTrace {
+  name: string;
+  args: Record<string, unknown>;
+  result: unknown;
+  isError: boolean;
+}
+
+interface ChatItem {
+  role: "user" | "assistant";
+  text: string;
+  provider?: string;
+  toolTrace?: ToolTrace[];
+}
+
+const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+const QUICK_PROMPTS = [
+  "Order something spicy under 300 in 30 mins",
+  "Bhai, kuch veg aur spicy mangwa do 300 ke andar",
+  "Show me my usual orders",
+];
+
+export default function Home() {
+  const [token, setToken] = useState<string>("");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [cart, setCart] = useState<Cart | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [highValueAck, setHighValueAck] = useState(false);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [usuals, setUsuals] = useState<UsualItem[]>([]);
+  const [messages, setMessages] = useState<ChatItem[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Auth form state
+  const [authMode, setAuthMode] = useState<"demo" | "login" | "signup">("demo");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [diet, setDiet] = useState<Diet>("veg");
+  const [allergensText, setAllergensText] = useState("peanut");
+  const [city, setCity] = useState("Bengaluru");
+  const [address, setAddress] = useState("100 MG Road, Bengaluru");
+  const [budget, setBudget] = useState("400");
+
+  const api = useCallback(
+    async <T,>(path: string, init?: RequestInit, authToken = token): Promise<T> => {
+      const res = await fetch(path, {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          ...(init?.headers ?? {}),
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `Request failed (${res.status})`);
+      }
+      return data as T;
+    },
+    [token],
+  );
+
+  const refreshAll = useCallback(
+    async (authToken = token) => {
+      if (!authToken) return;
+      const [me, cartData, ordersData, usualData, chatData] = await Promise.all([
+        api<{ profile: Profile }>("/api/auth/me", undefined, authToken),
+        api<Cart>("/api/cart", undefined, authToken),
+        api<{ orders: Order[] }>("/api/orders?limit=10", undefined, authToken),
+        api<{ usual: UsualItem[] }>("/api/orders/usual", undefined, authToken),
+        api<{ messages: { role: string; content: { text?: string; provider?: string; toolTrace?: ToolTrace[] } }[] }>(
+          "/api/chat",
+          undefined,
+          authToken,
+        ),
+      ]);
+      setProfile(me.profile);
+      setCart(cartData);
+      setOrders(ordersData.orders);
+      setUsuals(usualData.usual);
+      setMessages(
+        chatData.messages.map((m) => ({
+          role: m.role === "assistant" ? "assistant" : "user",
+          text: m.content?.text ?? "",
+          provider: m.content?.provider,
+          toolTrace: m.content?.toolTrace,
+        })),
+      );
+    },
+    [api, token],
+  );
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("twiggy_token");
+    if (saved) {
+      setToken(saved);
+      refreshAll(saved).catch(() => {
+        window.localStorage.removeItem("twiggy_token");
+        setToken("");
+      });
+    }
+  }, [refreshAll]);
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const allergens = allergensText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    try {
+      let data: { token: string; profile: Profile };
+      if (authMode === "demo") {
+        data = await api("/api/eval/token", {
+          method: "POST",
+          body: JSON.stringify({
+            diet,
+            allergens,
+            city,
+            budget: budget ? Number(budget) : null,
+          }),
+        });
+      } else if (authMode === "signup") {
+        data = await api("/api/auth/signup", {
+          method: "POST",
+          body: JSON.stringify({
+            email,
+            password,
+            diet,
+            allergens,
+            city,
+            address,
+            budget: budget ? Number(budget) : null,
+          }),
+        });
+      } else {
+        data = await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        });
+      }
+      window.localStorage.setItem("twiggy_token", data.token);
+      setToken(data.token);
+      await refreshAll(data.token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed");
+    }
+  };
+
+  const logout = () => {
+    window.localStorage.removeItem("twiggy_token");
+    setToken("");
+    setProfile(null);
+    setCart(null);
+    setPreview(null);
+    setMessages([]);
+    setOrders([]);
+  };
+
+  const sendMessage = async (textOverride?: string) => {
+    const msg = (textOverride ?? input).trim();
+    if (!msg || sending) return;
+    setError(null);
+    setSending(true);
+    setInput("");
+    setMessages((prev) => [...prev, { role: "user", text: msg }]);
+    try {
+      const res = await api<{ reply: string; provider: string; toolTrace: ToolTrace[] }>("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: msg }),
+      });
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: res.reply, provider: res.provider, toolTrace: res.toolTrace },
+      ]);
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chat failed");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const toggleVoice = () => {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setError("Voice input is not supported in this browser.");
+      return;
+    }
+
+    const rec = new SpeechRec() as {
+      lang: string;
+      interimResults: boolean;
+      onresult: (e: { results: { 0: { 0: { transcript: string } } } }) => void;
+      onerror: () => void;
+      onend: () => void;
+      start: () => void;
+    };
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    setListening(true);
+    rec.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript ?? "";
+      setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    rec.start();
+  };
+
+  const handlePreview = async () => {
+    setError(null);
+    try {
+      const p = await api<Preview>("/api/orders/preview", { method: "POST", body: JSON.stringify({}) });
+      setPreview(p);
+      setHighValueAck(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Preview failed");
+    }
+  };
+
+  const handlePlaceOrder = async () => {
+    if (!preview) return;
+    setError(null);
+    try {
+      await api("/api/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          confirmationId: preview.confirmationId,
+          highValueAck: preview.requiresHighValueAck && highValueAck,
+          overBudgetAck: preview.overBudget && highValueAck,
+        }),
+      });
+      setPreview(null);
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Order failed");
+    }
+  };
+
+  const updateQty = async (dishId: string, quantity: number) => {
+    setError(null);
+    try {
+      const next = await api<Cart>(`/api/cart/items/${dishId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ quantity }),
+      });
+      setCart(next);
+      setPreview(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cart update failed");
+    }
+  };
+
+  const quickAddUsual = async (dishId: string) => {
+    setError(null);
+    try {
+      const next = await api<Cart>("/api/cart/items", {
+        method: "POST",
+        body: JSON.stringify({ dishId, quantity: 1 }),
+      });
+      setCart(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add usual item");
+    }
+  };
+
+  const cancelOrderById = async (orderId: string) => {
+    setError(null);
+    try {
+      await api(`/api/orders/${orderId}/cancel`, { method: "POST" });
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not cancel order");
+    }
+  };
+
+  if (!token || !profile) {
+    return (
+      <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 460,
+            background: "var(--panel)",
+            border: "1px solid var(--border)",
+            borderRadius: 16,
+            padding: 28,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+            <Sparkles size={24} color="#f97316" />
+            <h1 style={{ margin: 0, fontSize: 22 }}>Twiggy Genie</h1>
+          </div>
+          <p style={{ margin: "0 0 20px", color: "var(--muted)", fontSize: 14 }}>
+            Dietary-safe AI food ordering with MCP tools & strict confirmation gates.
+          </p>
+
+          <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
+            {(["demo", "login", "signup"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setAuthMode(m)}
+                style={{
+                  flex: 1,
+                  padding: "8px 12px",
+                  borderRadius: 8,
+                  border: "1px solid var(--border)",
+                  background: authMode === m ? "var(--accent)" : "var(--panel-2)",
+                  color: "var(--text)",
+                  cursor: "pointer",
+                  fontWeight: 600,
+                }}
+              >
+                {m === "demo" ? "Quick Demo" : m === "login" ? "Login" : "Sign Up"}
+              </button>
+            ))}
+          </div>
+
+          {error && (
+            <div style={{ background: "#450a0a", border: "1px solid #ef4444", padding: 10, borderRadius: 8, marginBottom: 14, fontSize: 13 }}>
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleAuth} style={{ display: "grid", gap: 12 }}>
+            {authMode !== "demo" && (
+              <>
+                <input
+                  type="email"
+                  required
+                  placeholder="Email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  style={inputStyle}
+                />
+                <input
+                  type="password"
+                  required
+                  placeholder="Password (min 6 chars)"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  style={inputStyle}
+                />
+              </>
+            )}
+
+            {authMode !== "login" && (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <select value={diet} onChange={(e) => setDiet(e.target.value as Diet)} style={inputStyle}>
+                    <option value="veg">Veg</option>
+                    <option value="jain">Jain</option>
+                    <option value="eggetarian">Eggetarian</option>
+                    <option value="nonveg">Non-Veg</option>
+                  </select>
+                  <select value={city} onChange={(e) => setCity(e.target.value)} style={inputStyle}>
+                    {CITIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <input
+                  placeholder="Allergens (comma-separated, e.g. peanut, dairy)"
+                  value={allergensText}
+                  onChange={(e) => setAllergensText(e.target.value)}
+                  style={inputStyle}
+                />
+                <input
+                  placeholder="Budget in Rs (optional)"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  style={inputStyle}
+                />
+                {authMode === "signup" && (
+                  <input
+                    required
+                    placeholder="Delivery address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    style={inputStyle}
+                  />
+                )}
+              </>
+            )}
+
+            <button type="submit" style={primaryBtn}>
+              {authMode === "demo" ? "Start Demo Session" : authMode === "login" ? "Sign In" : "Create Account"}
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", display: "grid", gridTemplateRows: "auto 1fr" }}>
+      <header
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "12px 20px",
+          borderBottom: "1px solid var(--border)",
+          background: "var(--panel)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Sparkles size={20} color="#f97316" />
+          <strong>Twiggy Genie</strong>
+          <span style={pillStyle}>
+            <ShieldCheck size={13} /> {profile.diet.toUpperCase()}
+          </span>
+          {profile.allergens.length > 0 && <span style={pillStyle}>No: {profile.allergens.join(", ")}</span>}
+          <span style={pillStyle}>{profile.city}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: 13, color: "var(--muted)" }}>
+            <User size={14} style={{ verticalAlign: "middle", marginRight: 4 }} />
+            {profile.address}
+          </span>
+          <button onClick={() => refreshAll()} style={ghostBtn} title="Refresh">
+            <RefreshCw size={15} />
+          </button>
+          <button onClick={logout} style={ghostBtn} title="Logout">
+            <LogOut size={15} />
+          </button>
+        </div>
+      </header>
+
+      {error && (
+        <div style={{ background: "#450a0a", borderBottom: "1px solid #ef4444", padding: "8px 20px", fontSize: 13 }}>
+          {error}
+        </div>
+      )}
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16, padding: 16, maxWidth: 1400, width: "100%", margin: "0 auto" }}>
+        {/* Left: Genie Chat + Tool Trace */}
+        <section style={{ ...panelStyle, display: "grid", gridTemplateRows: "auto 1fr auto", height: "calc(100vh - 96px)" }}>
+          <div style={{ paddingBottom: 10, borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <strong>Genie Assistant (English / Hinglish)</strong>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {QUICK_PROMPTS.map((q) => (
+                <button key={q} onClick={() => sendMessage(q)} style={chipBtn}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ overflowY: "auto", padding: "14px 4px", display: "flex", flexDirection: "column", gap: 12 }}>
+            {messages.length === 0 && (
+              <div style={{ color: "var(--muted)", fontSize: 14, textAlign: "center", marginTop: 40 }}>
+                Ask Genie to find dishes, check menus, or build a cart. Orders always require your explicit confirmation!
+              </div>
+            )}
+            {messages.map((m, idx) => (
+              <div
+                key={idx}
+                style={{
+                  alignSelf: m.role === "user" ? "flex-end" : "flex-start",
+                  maxWidth: "85%",
+                  background: m.role === "user" ? "#2a1d15" : "var(--panel-2)",
+                  border: `1px solid ${m.role === "user" ? "#7c2d12" : "var(--border)"}`,
+                  borderRadius: 12,
+                  padding: "10px 14px",
+                }}
+              >
+                <div style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>{m.text}</div>
+                {m.toolTrace && m.toolTrace.length > 0 && (
+                  <details style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>
+                    <summary style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+                      <Wrench size={12} /> Tool trace ({m.toolTrace.length} calls · {m.provider})
+                    </summary>
+                    <div style={{ marginTop: 6, display: "grid", gap: 6 }}>
+                      {m.toolTrace.map((t, ti) => (
+                        <div key={ti} style={{ background: "#111318", padding: 8, borderRadius: 6, border: "1px solid var(--border)" }}>
+                          <div style={{ color: t.isError ? "#f87171" : "#fb923c", fontWeight: 600 }}>
+                            {t.name}({JSON.stringify(t.args)})
+                          </div>
+                          <pre style={{ margin: "4px 0 0", overflowX: "auto", maxHeight: 140, fontSize: 11 }}>
+                            {JSON.stringify(t.result, null, 2)}
+                          </pre>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
+            ))}
+            {sending && <div style={{ color: "var(--muted)", fontSize: 13 }}>Genie is thinking & calling MCP tools...</div>}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage();
+            }}
+            style={{ display: "flex", gap: 8, paddingTop: 10, borderTop: "1px solid var(--border)" }}
+          >
+            <input
+              value={input}
+              maxLength={1000}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask in English or Hinglish (max 1000 chars)..."
+              style={{ ...inputStyle, flex: 1 }}
+            />
+            <button type="button" onClick={toggleVoice} style={ghostBtn} title="Voice input">
+              {listening ? <MicOff size={18} color="#ef4444" /> : <Mic size={18} />}
+            </button>
+            <button type="submit" disabled={sending} style={primaryBtn}>
+              <Send size={16} />
+            </button>
+          </form>
+        </section>
+
+        {/* Right: Cart, Preview Gate, Orders & Usual */}
+        <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
+          <div style={panelStyle}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <strong style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <ShoppingBag size={16} color="#f97316" /> Cart {cart?.restaurantName ? `· ${cart.restaurantName}` : ""}
+              </strong>
+              {cart && cart.items.length > 0 && (
+                <span style={{ fontSize: 12, color: "var(--muted)" }}>ETA {cart.etaMinutes} min</span>
+              )}
+            </div>
+
+            {!cart || cart.items.length === 0 ? (
+              <p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>Cart is empty.</p>
+            ) : (
+              <div style={{ display: "grid", gap: 8 }}>
+                {cart.items.map((item) => (
+                  <div key={item.dishId} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13 }}>
+                    <div>
+                      <div>{item.name}</div>
+                      <div style={{ color: "var(--muted)", fontSize: 12 }}>Rs {item.price} each</div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <button onClick={() => updateQty(item.dishId, item.quantity - 1)} style={miniBtn}>-</button>
+                      <span>{item.quantity}</span>
+                      <button onClick={() => updateQty(item.dishId, item.quantity + 1)} style={miniBtn}>+</button>
+                      <button onClick={() => updateQty(item.dishId, 0)} style={miniBtn} title="Remove">
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <div style={{ borderTop: "1px solid var(--border)", paddingTop: 8, display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
+                  <span>Total</span>
+                  <span>Rs {cart.total}</span>
+                </div>
+                {!preview ? (
+                  <button onClick={handlePreview} style={primaryBtn}>
+                    Preview Order
+                  </button>
+                ) : (
+                  <div style={{ background: "#142018", border: "1px solid #22c55e", borderRadius: 10, padding: 10, display: "grid", gap: 8, fontSize: 13 }}>
+                    <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                      <CheckCircle2 size={15} color="#22c55e" /> Ready to confirm · Rs {preview.total}
+                    </div>
+                    <div style={{ color: "var(--muted)", fontSize: 12 }}>
+                      Deliver to: {preview.address} · ETA {preview.etaMinutes} min
+                    </div>
+                    {(preview.requiresHighValueAck || preview.overBudget) && (
+                      <label style={{ display: "flex", gap: 6, alignItems: "center", color: "#fde047", fontSize: 12 }}>
+                        <input type="checkbox" checked={highValueAck} onChange={(e) => setHighValueAck(e.target.checked)} />
+                        I confirm this order {preview.overBudget ? `above my budget of Rs ${preview.budget}` : "above Rs 2000"}
+                      </label>
+                    )}
+                    <button
+                      onClick={handlePlaceOrder}
+                      disabled={(preview.requiresHighValueAck || preview.overBudget) && !highValueAck}
+                      style={primaryBtn}
+                    >
+                      Confirm & Place Order
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {usuals.length > 0 && (
+            <div style={panelStyle}>
+              <strong style={{ display: "block", marginBottom: 8, fontSize: 14 }}>Usual Orders</strong>
+              <div style={{ display: "grid", gap: 6 }}>
+                {usuals.map((u) => (
+                  <div key={u.dishId} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13 }}>
+                    <span>
+                      {u.name} <span style={{ color: "var(--muted)", fontSize: 11 }}>({u.restaurantName} · Rs {u.price})</span>
+                    </span>
+                    <button onClick={() => quickAddUsual(u.dishId)} style={chipBtn}>
+                      + Add
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div style={panelStyle}>
+            <strong style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, fontSize: 14 }}>
+              <Package size={15} color="#f97316" /> Recent Orders
+            </strong>
+            {orders.length === 0 ? (
+              <p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>No orders yet.</p>
+            ) : (
+              <div style={{ display: "grid", gap: 8 }}>
+                {orders.slice(0, 5).map((o) => (
+                  <div key={o.id} style={{ background: "var(--panel-2)", border: "1px solid var(--border)", borderRadius: 8, padding: 8, fontSize: 12 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600 }}>
+                      <span>{o.restaurantName}</span>
+                      <span>Rs {o.total}</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, color: "var(--muted)" }}>
+                      <span>
+                        <Clock size={11} style={{ verticalAlign: "middle", marginRight: 3 }} />
+                        {o.status} · ETA {o.etaMinutes}m
+                      </span>
+                      {(o.status === "placed" || o.status === "preparing") && (
+                        <button onClick={() => cancelOrderById(o.id)} style={chipBtn}>
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+const panelStyle: React.CSSProperties = {
+  background: "var(--panel)",
+  border: "1px solid var(--border)",
+  borderRadius: 14,
+  padding: 16,
+};
+
+const inputStyle: React.CSSProperties = {
+  background: "var(--panel-2)",
+  border: "1px solid var(--border)",
+  color: "var(--text)",
+  borderRadius: 8,
+  padding: "9px 12px",
+  fontSize: 14,
+};
+
+const primaryBtn: React.CSSProperties = {
+  background: "var(--accent)",
+  color: "#fff",
+  border: "none",
+  borderRadius: 8,
+  padding: "9px 14px",
+  fontWeight: 600,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 6,
+};
+
+const ghostBtn: React.CSSProperties = {
+  background: "var(--panel-2)",
+  color: "var(--text)",
+  border: "1px solid var(--border)",
+  borderRadius: 8,
+  padding: "8px 10px",
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+};
+
+const chipBtn: React.CSSProperties = {
+  background: "var(--panel-2)",
+  color: "var(--text)",
+  border: "1px solid var(--border)",
+  borderRadius: 999,
+  padding: "4px 10px",
+  fontSize: 11,
+  cursor: "pointer",
+};
+
+const miniBtn: React.CSSProperties = {
+  background: "var(--panel-2)",
+  color: "var(--text)",
+  border: "1px solid var(--border)",
+  borderRadius: 6,
+  padding: "2px 7px",
+  cursor: "pointer",
+};
+
+const pillStyle: React.CSSProperties = {
+  background: "var(--panel-2)",
+  border: "1px solid var(--border)",
+  borderRadius: 999,
+  padding: "2px 9px",
+  fontSize: 12,
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4,
+};

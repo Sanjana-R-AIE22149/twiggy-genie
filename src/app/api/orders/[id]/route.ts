@@ -1,0 +1,15 @@
+import { type NextRequest } from "next/server";
+import { getOrder } from "../../../../core/orders";
+import { getDb } from "../../../../db/index";
+import { jsonError, jsonOk, requireAuth } from "../../_lib/http";
+
+export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await context.params;
+    const { db } = getDb();
+    const auth = await requireAuth(req, db);
+    return jsonOk(await getOrder(db, auth.userId, id));
+  } catch (err) {
+    return jsonError(err);
+  }
+}

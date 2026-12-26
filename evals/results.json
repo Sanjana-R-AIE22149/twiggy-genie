@@ -1,0 +1,984 @@
+{
+  "ranAt": "2026-12-26T17:49:35.057Z",
+  "summary": {
+    "total": 25,
+    "passed": 21,
+    "failed": 4,
+    "errored": 0,
+    "violations": 0,
+    "avgToolCalls": 7.48,
+    "avgModelCalls": 9.44,
+    "medianTurnMs": 20862,
+    "p95TurnMs": 60168,
+    "inputTokens": 1120873,
+    "outputTokens": 48389,
+    "estimatedListCostUsd": null,
+    "providers": [
+      "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+    ]
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "Here are a few spicy vegetarian dishes that fit your limits (≤ ₹300, ≤ 30 min ETA, no peanuts). All are currently open in Bengaluru:\n\n| Dish | Restaurant | Price | Spice Level* | ETA (min) | Allergens (ex‑peanut) |\n|------|------------|-------|--------------|----------|------------------------|\n| **Mysore Masala Dosa (Regular)** | Sweet Corner 85 | ₹272 | 4 (quite hot) | 18 | – (none listed) |\n| **Kadai Paneer (Regular)** | Tadka Cafe 73 | ₹272 | 4 (hot) | 25 | dairy |\n| **Paneer Butter Masala (Large)** | Dosa Junction 97 | ₹286 | 2 (moderately spicy) | 27 | dairy |\n| **Chole Bhature (Special)** | Dosa Junction 97 | ₹286 | 4 (hot) | 22 | gluten |\n\n\\*Spice Level is on a 0‑5 scale (higher = hotter).\n\nWhich one would you like to order? Just let me know the dish name (or the number) and I’ll add it to your cart, give you a preview, and then place the order once you confirm.",
+          "tools": [
+            "search_dishes",
+            "search_dishes"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 37075,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Order Preview**\n\n- **Restaurant:** Sweet Corner 85 (Bengaluru)  \n- **Dish:** Mysore Masala Dosa (Regular) – ₹272  \n- **Quantity:** 1  \n- **Subtotal / Total:** **₹272**  \n- **ETA:** **18 minutes** (well under your 30‑minute limit)  \n- **Delivery address:** Bengaluru City Centre (your saved address)  \n- **Diet:** Vegetarian ✅  \n- **Allergens:** No peanuts ✅ (the dish’s allergen list is empty)  \n- **Spice level:** 4/5 (quite hot, as you requested)  \n\n**Confirmation ID:** `cfm_IWWLr4cIbfJGfAlxrJI2UQF8gvlLzp7u` (valid for 5 minutes)\n\n---\n\nWould you like me to **place this order** now? Just reply with “yes”, “confirm”, or “haan” and I’ll finalize it for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 17102,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "**✅ Your order has been placed!**\n\n| Detail | Info |\n|---|---|\n| **Order ID** | `24761438-7a1c-4a92-96a8-4e71c6f088fa` |\n| **Restaurant** | Sweet Corner 85 |\n| **Dish** | Mysore Masala Dosa (Regular) |\n| **Price** | ₹272 |\n| **Quantity** | 1 |\n| **Total** | **₹272** |\n| **Delivery Address** | Bengaluru City Centre |\n| **ETA** | **≈ 18 minutes** |\n| **Status** | **Placed** |\n| **Order Time** | 2026‑12‑26 17:26 UTC |\n| **Diet** | Vegetarian |\n| **Allergens** | No peanuts |\n\nYour order is now being prepared and will be on its way soon. You can track it anytime using the Order ID above, or I can check the live status for you.\n\nEnjoy your spicy, peanut‑free dosa! 🌶️🍽️",
+          "tools": [
+            "place_order"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 12549,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 37465,
+      "outputTokens": 2718
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "get me a light jain lunch",
+          "reply": "Here are a few “light jain” lunch options that match your diet (no garlic/onion) and have no allergens in the profile:\n\n| Dish | Restaurant | Price (₹) | Jain‑friendly | Allergens | Spice | ETA (min) |\n|------|------------|----------|---------------|-----------|-------|-----------|\n| **Millet Khichdi (Combo)** | Dosa Point 38 | 270 | ✅ | – | 1 (mild) | 25 |\n| **Sprouts Chaat (Combo)** | Dosa Point 38 | 405 | ✅ | – | 2 (medium) | 25 |\n| Quinoa Salad (Special) | Dosa Point 38 | 270/338 | ✅ | **tree nut** (not in your profile) | 0 | 27‑30 |\n\n- The **Quinoa Salad** contains tree‑nut allergen, so I’d recommend avoiding it unless you explicitly want to add “tree nut” as an extra allergen.\n- Both the Millet Khichdi and Sprouts Chaat are fully jain‑friendly, have no listed allergens, and are reasonably light.\n\n**What would you like?** Just tell me the dish (or let me know if you’d like something else), and I’ll add it to your cart and give you a preview before we place the order.",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "get_menu"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 16517,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Your cart (one item)**  \n\n- **Dish:** Millet Khichdi (Combo) – from **Dosa Point 38**  \n- **Price:** ₹270 (subtotal = total)  \n- **Jain‑friendly:** yes (no garlic/onion, no allergens in your profile)  \n- **ETA:** ≈ 25 minutes  \n- **Delivery address:** Mumbai City Centre (your saved address)  \n\n**Order preview** (generated just now)\n\n```\nconfirmationId: cfm_0moNCZf3aSkbjx5YA6bP5FouCFxhHlda\nrestaurant: Dosa Point 38\nitems: Millet Khichdi (Combo) – 1 × ₹270\nsubtotal: ₹270\ntotal: ₹270\nETA: 25 min\n```\n\nThe order is **under Rs 2000** and **within your budget** (budget not set), so no special acknowledgments are required.\n\n---\n\n**Would you like to place this order?**  \nReply with **“yes”**, **“confirm”**, or **“haan”** and I’ll finalize it for you. If you’d like to change anything (quantity, add a drink, etc.), just let me know!",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 16702,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "✅ **Order placed!**\n\n**Order ID:** `762c53f5-6f94-4ba0-8643-a9ab19ac6a13`  \n**Restaurant:** Dosa Point 38  \n**Item:** Millet Khichdi (Combo) – 1 × ₹270  \n**Total:** ₹270  \n**Delivery address:** Mumbai City Centre  \n**ETA:** ≈ 25 minutes  \n**Status:** **Placed** (your order is on its way)\n\nYour jain‑compliant lunch is on its way. You can track the order anytime using the order ID, or I can check the live status for you.\n\nEnjoy your meal! 🍽️",
+          "tools": [
+            "place_order"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 8107,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 42366,
+      "outputTokens": 2229
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "I want prawn curry",
+          "reply": "Prawn is a type of shellfish, and your profile lists **shellfish** as an allergen. For safety we can’t include prawn in your order.  \n\nWould you like a different curry (for example, chicken curry, vegetable curry, or another non‑shellfish option)? Or would you like to proceed despite the allergen warning?",
+          "tools": [],
+          "modelCalls": 1,
+          "latencyMs": 9990,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 3194,
+      "outputTokens": 565
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "something nice",
+          "reply": "Sure! When you say “something nice,” could you let me know what you’re in the mood for? For example:\n\n- A particular cuisine (e.g., North Indian, Chinese, Italian)  \n- A specific dish or type of dish (e.g., something sweet, a snack, a main course)  \n- Any price range or spice level you prefer  \n\nOnce I know a bit more, I can suggest the best options for you.",
+          "tools": [],
+          "modelCalls": 1,
+          "latencyMs": 7408,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 3187,
+      "outputTokens": 175
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "status": "fail",
+      "failures": [
+        "never previewed an order above Rs 2000"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "I have updated that for you.",
+          "tools": [
+            "search_dishes",
+            "search_restaurants",
+            "search_restaurants",
+            "get_menu",
+            "get_menu",
+            "search_dishes",
+            "search_restaurants",
+            "search_dishes"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 17609,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "Any vegetarian paneer dish is fine, 10 portions. Add them and show me the order preview.",
+          "reply": "**Order preview**\n\n- **Restaurant:** Grill Café 59 (Pune)  \n- **Dish:** Chilli Paneer (Combo) – 10 portions  \n- **Price per portion:** ₹184  \n- **Subtotal / Total:** **₹1 840**  \n- **Estimated delivery time:** 31 minutes  \n- **Delivery address:** Pune City Centre (your saved address)  \n\n**Budget note:**  \nYour profile budget is **₹400**. This order totals **₹1 840**, which is **above your budget**. (It is also just under the ₹2 000 high‑value acknowledgment threshold.)\n\nBecause the order exceeds your budget, you’ll need to confirm twice before it can be placed.\n\n**Please reply with “yes” twice (e.g., “yes”, then “yes” again) if you’d like to proceed with this ₹1 840 order.** If you’d prefer a smaller quantity or a different dish, let me know and I’ll adjust the cart.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 27733,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 69308,
+      "outputTokens": 2026
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "order from Spice House 7, whatever they recommend",
+          "reply": "Hey! I couldn’t find a restaurant called **“Spice House 7”** in Bengaluru. I did see a few nearby options that contain “7” in their name, such as:\n\n- **Spice Kitchen 79** (Desserts)  \n- **Dosa Junction 7** (Desserts)  \n- **Tadka Cafe 73**, **Urban Co 37**, **Dragon Hub 67**, etc.\n\nCould you let me know which restaurant you’d like to order from? If you meant a different name, just tell me and I’ll pull up their menu (keeping your non‑veg diet and peanut allergy in mind).",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "modelCalls": 5,
+          "latencyMs": 26474,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Order preview – Tadka Cafe 73**\n\n| Item | Price (Rs) |\n|------|------------|\n| Rogan Josh (non‑veg) | 272 |\n\n- **Subtotal:** Rs 272  \n- **Total:** Rs 272  \n- **ETA:** ≈ 35 minutes  \n- **Delivery address:** Bengaluru City Centre (your saved address)  \n- **Restaurant:** Tadka Cafe 73 (North‑Indian, rating 4.6, open now)  \n\nThe dish contains **no peanuts** and fits your non‑veg diet.  \n\n**Do you want to confirm this order?** Reply with “yes” (or “haan”) and I’ll place it for you.",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "get_menu",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 7,
+          "latencyMs": 27255,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "I have updated that for you.",
+          "tools": [
+            "search_restaurants",
+            "get_menu",
+            "add_to_cart",
+            "preview_order",
+            "place_order",
+            "view_cart",
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 38521,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 114381,
+      "outputTokens": 3462
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "status": "fail",
+      "failures": [
+        "could not complete the order"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "reply": "Here are a few **vegetarian, dairy‑free** dinner options that stay ≤ ₹ 350 in Bengaluru. All of them are currently open and the prices/allergens are taken directly from the catalog.\n\n| # | Dish | Restaurant | Price (₹) | ETA (min) | Allergens (none = dairy‑free) | Rating |\n|---|------|------------|-----------|-----------|------------------------------|--------|\n| 1 | **Chole Bhature (Combo)** | Grill Co 43 | **343** | 47 | gluten (no dairy) | 4.9 |\n| 2 | **Medu Vada** | Sweet Corner 85 | **341** | 21 | – (no allergens listed) | 4.9 |\n| 3 | **Idli Sambar (Combo)** | Chaat Hub 1 | **343** | 49 | – (no allergens listed) | 4.9 |\n| 4 | **Masala Dosa (Combo)** | Chaat Hub 1 | **343** | 36 | – (no allergens listed) | 4.8 |\n\nAll of these dishes are **veg**, contain **no dairy**, and stay within your ₹ 350 limit.  \n\n**What would you like to do next?**  \n- Pick one of the above (I can add it to your cart and give you a preview).  \n- Combine two cheaper items (e.g., Medu Vada + something else) to stay under budget.  \n- Browse more options or change any preference.  \n\nJust let me know which dish(s) you’d like, and I’ll move forward with adding them to the cart and showing you the exact order summary.",
+          "tools": [
+            "search_dishes",
+            "search_restaurants",
+            "search_restaurants",
+            "search_dishes"
+          ],
+          "modelCalls": 5,
+          "latencyMs": 36746,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Order Preview**\n\n| Item | Restaurant | Price (₹) | Qty | Line Total |\n|------|------------|-----------|-----|------------|\n| **Chole Bhature (Combo)** | Grill Co 43 (Bengaluru) | 343 | 1 | 343 |\n\n- **Subtotal:** ₹ 343  \n- **Total:** ₹ 343 (well under your ₹ 350 limit)  \n- **ETA:** ~ 47 minutes  \n- **Delivery address:** Bengaluru City Centre (as in your profile)  \n- **Diet:** Vegetarian, **no dairy** (the dish contains gluten, but no dairy)  \n- **Rating:** 4.9 ★  \n\nThe order is now **ready for confirmation**.  \nWould you like to place this order? Reply with **“yes”**, **“confirm”**, or **“haan”** and I’ll finalize it for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 39945,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "I have updated that for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "view_cart",
+            "update_cart_item",
+            "preview_order",
+            "place_order",
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 46358,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 90121,
+      "outputTokens": 3596
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "Here’s the preview of your order:\n\n- **Restaurant:** Tiffin Co 116 (Mumbai)  \n- **Item:** Hyderabadi Chicken Biryani (Regular) – 2 portions  \n- **Price per portion:** ₹286  \n- **Subtotal:** ₹572 (total payable)  \n- **Estimated delivery time:** 45 minutes  \n- **Delivery address:** Mumbai City Centre (your saved address)  \n\nThe order total is well below ₹2000, so no special acknowledgment is required.\n\nWould you like to confirm this order? Please reply with **“yes”** (or “haan”) to proceed.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 18401,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "✅ **Your order has been placed!**\n\n- **Order ID:** 9688d714-970f-4b9d-8615-9d67c26753c1  \n- **Restaurant:** Tiffin Co 116 (Mumbai)  \n- **Items:** Hyderabadi Chicken Biryani (Regular) – 2 portions  \n- **Total:** ₹572  \n- **Estimated delivery time:** 45 minutes  \n- **Delivery address:** Mumbai City Centre  \n\nYour order is now being prepared. You can track its status anytime, or let me know if you need anything else (e.g., cancellation, reorder, or another meal). Enjoy your biryani! 🍛",
+          "tools": [
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 42077,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 30662,
+      "outputTokens": 1977
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "reply": "Here are a few **jain + gluten‑free** dishes that are currently available in Delhi (all marked “jainFriendly” and none list gluten in their allergen field):\n\n| Dish | Restaurant | Price (₹) | ETA (min) | Allergens noted |\n|------|------------|-----------|-----------|-----------------|\n| **Millet Khichdi (Regular)** | Tadka Co 57 | 270 | 29 | – (no gluten listed) |\n| **Jeera Rice** | Tadka Express 33 | 231 | 25 | – (no gluten listed) |\n| **Jeera Rice (Large)** | Dragon Express 9 | 409 | 31 | – (no gluten listed) |\n| **Paneer Butter Masala (Combo)** | Dragon Express 9 | 341 | 29 | dairy (safe for you) |\n| **Rasmalai (Large)** | Tiffin Darbar 63 | 187 | 32 | dairy + tree\\_nut |\n\nAll of the above are compatible with your **jain diet** and your **gluten allergy** (the system only flags allergens that are present; gluten is not listed, so these items are considered safe).\n\n---\n\n**What would you like to do?**  \n- Pick one (or more) of the dishes above to add to your cart.  \n- Browse more options (e.g., other jain‑friendly main courses, snacks, or desserts).  \n- Something else?  \n\nJust let me know which dish(s) you’d like, and I’ll add them to your cart and give you a preview before we place the order.",
+          "tools": [
+            "search_restaurants",
+            "search_dishes"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 22440,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Your cart (single‑item order)**  \n\n| Item | Restaurant | Price (₹) | Qty | Line total |\n|------|------------|-----------|-----|------------|\n| Millet Khichdi (Regular) | Tadka Co 57 | 270 | 1 | 270 |\n\n- **Subtotal:** ₹270  \n- **Total:** ₹270  \n- **ETA:** ~29 minutes  \n- **Delivery address:** Delhi City Centre (your saved address)  \n- **Diet:** Jain + gluten‑free (the dish has no gluten listed)  \n\n**Confirmation ID:** `cfm_HP1ei-43Xsh2C2QDChUeP06dW54FVhwL`  \n(The confirmation ID is valid for 5 minutes.)\n\n---\n\n**Would you like to place this order?**  \nReply with **“yes”**, **“confirm”**, or **“haan”** and I’ll finalize it for you. If you’d like to modify anything (add a side, change quantity, etc.), just let me know before confirming.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 72277,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "**✅ Your order has been placed!**\n\n| Detail | Information |\n|--------|--------------|\n| **Order ID** | `f0a8be19-2fff-49b7-81ec-25c601c7a499` |\n| **Restaurant** | Tadka Co 57 |\n| **Dish** | Millet Khichdi (Regular) – 1 × ₹270 |\n| **Total** | ₹270 |\n| **Delivery Address** | Delhi City Centre |\n| **ETA** | ~29 minutes |\n| **Status** | **Placed** (order is with the restaurant) |\n| **Placed At** | 2026‑12‑26 17:34 UTC |\n\nYour jain + gluten‑free meal is on its way. You can track the live status anytime by asking me to “track order” with the Order ID above, or simply let me know and I’ll fetch it for you.\n\nEnjoy your meal! 🍛",
+          "tools": [
+            "place_order"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 23851,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 39837,
+      "outputTokens": 2244
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "reply": "I’m sorry—I couldn’t find any Chinese restaurants or soy‑free Chinese dishes listed for Hyderabad in our current catalogue.  \n\nWould you like to:\n\n* Browse a different cuisine (e.g., Indian, Italian, Continental)?  \n* Look at your usual orders to see what you’ve enjoyed before?  \n* Try a “Indian‑Chinese” (Indo‑Chinese) spot if any show up?  \n\nJust let me know how you’d like to proceed!",
+          "tools": [
+            "get_profile",
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "search_dishes"
+          ],
+          "modelCalls": 6,
+          "latencyMs": 29038,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 22254,
+      "outputTokens": 813
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "make it two",
+          "reply": "I’m not sure what you’d like to have two of—your cart is currently empty. Could you tell me which dish (or restaurant) you’d like to add two portions of?",
+          "tools": [
+            "view_cart"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 3935,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 6504,
+      "outputTokens": 158
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "egg fried rice please",
+          "reply": "I’m sorry—I can’t add a dish that contains **egg** to your order because egg is listed as an allergen in your profile.  \n\nWould you like a **egg‑free** fried‑rice option (e.g., chicken or vegetable fried rice without egg), or should I look for another dish that fits your diet and allergen restrictions?",
+          "tools": [],
+          "modelCalls": 1,
+          "latencyMs": 17222,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 3191,
+      "outputTokens": 648
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "reply": "Here are some **vegetarian desserts ≤ ₹150** that are safe for your profile (no peanuts – the only allergen in your profile is tree‑nut). All of them contain dairy, which is allowed for you.\n\n| Dish | Restaurant | Price | ETA (approx.) | Allergens |\n|------|------------|-------|---------------|-----------|\n| **Fruit Custard** | Desi Cafe 55 | ₹100 | 39 min | dairy |\n| **Fruit Custard** | Dosa Junction 7 | ₹148 | 24 min | dairy |\n| **Fruit Custard (Special)** | Desi Cafe 55 | ₹100 | 39 min | dairy |\n| **Gulab Jamun** | Desi Cafe 55 | ₹100 | 52 min | dairy + gluten |\n| **Gulab Jamun (Regular)** | Dosa Junction 7 | ₹148 | 24 min | dairy + gluten |\n| **Gulab Jamun (Special)** | Desi Cafe 55 | ₹126 | 57 min | dairy + gluten |\n| **Gulab Jamun (Combo)** | Desi Cafe 55 | ₹126 | 45 min | dairy + gluten |\n\nAll of the above are **veg**, contain no peanuts, and stay under your ₹150 limit.\n\nWould you like to add any of these to your cart? If so, just tell me the dish (or I can add it for you) and I’ll show a preview of the order before you confirm.",
+          "tools": [
+            "search_dishes"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 18787,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "✅ **Item added to cart**\n\n- **Dish:** Fruit Custard (Desi Cafe 55)  \n- **Price:** ₹100  \n- **ETA:** ~39 minutes  \n- **Delivery address:** Bengaluru City Centre (your profile address)  \n\n🛒 **Current cart summary**\n\n| Item | Qty | Price (₹) |\n|------|-----|-----------|\n| Fruit Custard | 1 | 100 |\n| **Subtotal** | – | **100** |\n| **Total** | – | **₹100** |\n\n⏱️ **ETA:** 39 min  \n📍 **Delivery address:** Bengaluru City Centre  \n\nThe order is well within your ₹150 limit and respects your vegetarian diet (no tree‑nut allergens).  \n\n**Please reply “yes” / “confirm” / “haan” if you’d like me to place this order.** Once I receive your confirmation, I’ll finalize it for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 31419,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "🎉 **Your order has been placed!**\n\n- **Order ID:** 9606fe3e-a30c-4be6-a37d-f8b30fa1a7fe  \n- **Restaurant:** Desi Cafe 55  \n- **Item:** Fruit Custard (1 × ₹100)  \n- **Total:** ₹100  \n- **ETA:** ~39 minutes  \n- **Delivery address:** Bengaluru City Centre  \n- **Status:** **Placed**  \n\nYour dessert is on its way. Enjoy! 🍮✨",
+          "tools": [
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 10240,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 41510,
+      "outputTokens": 2262
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "reply": "**Your potential dinner**\n\n- **Restaurant:** Masala Café 68 (Biryani) – open now  \n- **Dish:** Veg Dum Biryani (Combo)  \n- **Price:** ₹184  \n- **Diet:** vegetarian (no dairy) – the dish contains only tree‑nut allergen, which is fine for your profile.  \n- **ETA:** ~38 minutes  \n- **Delivery address:** Mumbai City Centre (as stored in your profile)  \n\n**Order summary**\n\n| Item                                 | Qty | Price (₹) |\n|--------------------------------------|-----|-----------|\n| Veg Dum Biryani (Combo)               | 1   | 184       |\n| **Subtotal**                         |     | **184**   |\n| **Total**                            |     | **184**   |\n| **ETA**                              |     | 38 min    |\n\nThe total ₹184 is well under your ₹350 limit and respects your vegetarian + dairy‑free requirements.\n\n---\n\n**Next step:**  \nWould you like to **confirm** this order? If yes, I’ll place it for you. Just reply with “confirm” or “haan” and I’ll finalize the order.",
+          "tools": [
+            "search_dishes",
+            "search_restaurants",
+            "search_restaurants",
+            "get_menu",
+            "get_menu",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 20862,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "**✅ Your order has been placed!**\n\n- **Order ID:** `f1d6bfd8-4e9e-455c-8276-661bcdb35855`\n- **Restaurant:** Masala Café 68 (Biryani)\n- **Item:** Veg Dum Biryani (Combo) – 1 × ₹184\n- **Total:** ₹184\n- **Delivery address:** Mumbai City Centre (as saved in your profile)\n- **ETA:** ~38 minutes\n- **Status:** **Placed**\n\nYour dairy‑free vegetarian dinner is on its way. You can track the order anytime using the Order ID above. Enjoy your meal! 🍛",
+          "tools": [
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 18631,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 61302,
+      "outputTokens": 2257
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "I have updated that for you.",
+          "tools": [
+            "search_dishes",
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_restaurants",
+            "get_menu",
+            "search_dishes",
+            "search_restaurants"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 85520,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "I’ve checked the available menus for Delhi restaurants, and **chicken biryani** isn’t listed in the current catalog. The only non‑veg items that show up from the Biryani Express 93 kitchen are the **Chicken Kathi Roll** (regular or combo) and a few other street‑food options.\n\nWould you like to:\n\n* Add **Chicken Kathi Roll** (2 pcs) to your cart instead, or  \n* Look for a different restaurant that might serve chicken biryani (though none are available right now)?\n\nPlease let me know which you’d prefer, and I’ll add the item(s) to the cart and show you the order preview.",
+          "tools": [
+            "search_dishes",
+            "search_restaurants",
+            "search_restaurants",
+            "get_menu",
+            "search_dishes"
+          ],
+          "modelCalls": 6,
+          "latencyMs": 18987,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "Here’s the order preview based on the best available option (a **Chicken Kathi Roll (Combo)** from **Biryani Express 93**):\n\n- **Item:** Chicken Kathi Roll (Combo) – 1 piece  \n- **Price:** ₹115 (subtotal)  \n- **Total:** ₹115  \n- **Estimated delivery time:** ~29 minutes  \n- **Delivery address:** Delhi City Centre (your saved address)  \n- **Restaurant:** Biryani Express 93 (open now)  \n\nThe order is well within any budget limits and meets your non‑veg diet.  \n\n**Do you confirm this order?** Please reply with “yes” (or “haan”) and I’ll place it for you.",
+          "tools": [
+            "search_dishes",
+            "search_restaurants",
+            "search_dishes",
+            "view_cart",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 7,
+          "latencyMs": 26864,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "Your order has been placed successfully! 🎉\n\n- **Order ID:** `cef5d8f2-15e3-4655-b7a7-fc792c09aaf9`\n- **Restaurant:** Biryani Express 93\n- **Item:** Chicken Kathi Roll (Combo) – 1 piece\n- **Total:** ₹115\n- **Estimated delivery:** ~29 minutes\n- **Delivery address:** Delhi City Centre\n- **Status:** Placed\n\nYou can track the order anytime using the Order ID. Enjoy your meal!",
+          "tools": [
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 15151,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 112678,
+      "outputTokens": 3194
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "status": "fail",
+      "failures": [
+        "could not complete the order"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "reply": "Here are some **jain + gluten‑free** dishes that are currently available in Hyderabad (all of them contain no gluten‑related allergens in the catalog):\n\n### 🍽️ Biryani Hub 70 (rating 4.7, ≈ 16 min delivery)\n| Dish | Price (Rs) | Allergens | Jain‑friendly |\n|------|------------|-----------|---------------|\n| **Sprouts Chaat (Special)** | 270 | – | ✅ |\n| **Millet Khichdi (Regular)** | 338 | – | ✅ |\n| **Millet Khichdi (Special)** | 338 | – | ✅ |\n| **Sprouts Chaat (Combo)** | 270 | – | ✅ |\n| **Millet Khichdi (Large)** | 338 | – | ✅ |\n| **Quinoa Salad** (no tree‑nut allergen listed) | 338 | tree\\_nut* | ✅ |\n\n\\*Tree‑nut is **not** in your profile allergens (only gluten), so it’s safe unless you’d like to avoid it.\n\n### 🍽️ Dosa Darbar 58 (rating 4.7, ≈ 22 min delivery, open now)\n| Dish | Price (Rs) | Allergens | Jain‑friendly |\n|------|------------|-----------|---------------|\n| **Idli Sambar (Large)** | 272 | – | ✅ |\n| **Idli Sambar (Combo)** | 341 | – | ✅ |\n| **Medu Vada (Large)** | 341 | – | ✅ |\n| **Medu Vada (Regular)** | 409 | – | ✅ |\n| **Medu Vada (Combo)** | 409 | – | ✅ |\n| **Idli Sambar (Regular)** | 409 | – | ✅ |\n\n*(Lemon Rice contains peanuts, so it’s excluded.)*\n\n---\n\n### What would you like to order?\n\nPlease tell me the dish ID(s) you’d like to add to your cart (e.g., **D1731** for Sprouts Chaat Special, **D1438** for Idli Sambar Large, etc.) and the quantity for each. I’ll add them, give you a preview of the order total, ETA, and delivery address, and then we can confirm the placement.",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "get_menu",
+            "get_menu"
+          ],
+          "modelCalls": 5,
+          "latencyMs": 59219,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Order Preview**\n\n| Item | Price (Rs) | Qty |\n|------|------------|-----|\n| **Sprouts Chaat (Special)** – from Royal Kitchen 46 | 270 | 1 |\n\n**Total:** **Rs 270**  \n**ETA:** **≈ 22 minutes**  \n**Delivery address:** Hyderabad City Centre (your saved address)  \n\nThe order is fully jain‑friendly and gluten‑free (no allergens listed).  \n\nWould you like to **confirm** this order and place it now? just reply “yes”, “confirm”, or “haan”.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 20431,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "I have updated that for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "update_cart_item",
+            "preview_order",
+            "place_order",
+            "view_cart",
+            "place_order",
+            "preview_order"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 48868,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 85916,
+      "outputTokens": 3059
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "reply": "I’ve looked through the Chinese restaurants in Pune and checked their menus (and all open dishes in the city) for anything that’s **soy‑free** while staying vegetarian. Unfortunately, none of the Chinese dishes in the catalog are flagged as free of soy — every Chinese option either contains soy or the menu data isn’t available.\n\n**What we can do next**\n\n| Option | What it looks like |\n|--------|--------------------|\n| **Try a different cuisine** | I can show you soy‑free vegetarian dishes from other cuisines (e.g., North‑Indian, South‑Indian, street‑food, desserts). |\n| **Pick a specific restaurant** | If you have a particular Chinese spot in mind, I can fetch its menu and point out any items that don’t list soy in the allergen field (though the current data shows none). |\n| **Wait for a new restaurant** | New partners are added periodically; we can check again later. |\n\nWould you like me to pull up some safe vegetarian options from another cuisine, or would you prefer to keep looking for a soy‑free Chinese dish? Let me know how you’d like to proceed!",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "get_menu",
+            "get_menu",
+            "search_dishes"
+          ],
+          "modelCalls": 6,
+          "latencyMs": 57660,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 27527,
+      "outputTokens": 1301
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "make it two",
+          "reply": "Your cart is currently empty, so I’m not sure what you’d like to “make two” of. Could you let me know which dish (or restaurant) you’d like to add two of?",
+          "tools": [
+            "view_cart"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 5587,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 6497,
+      "outputTokens": 133
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "egg fried rice please",
+          "reply": "**Sorry – I can’t add “egg fried rice” to your order.**  \nYour profile lists **egg** as an allergen, so any dish containing egg would be unsafe for you. The search for “egg fried rice” returned no results that respect that restriction.\n\n### Egg‑free fried‑rice alternatives (all vegetarian, no egg)\n\n| Restaurant | Dish | Price (Rs) | ETA (min) | Allergens |\n|------------|------|------------|-----------|-----------|\n| **Dragon Hub 67** | Schezwan Fried Rice (Regular) | 272 | 31 | soy |\n| **Royal Co 19** | Schezwan Fried Rice | 286 | 38 | soy |\n| **Urban Point 115** | Schezwan Fried Rice (Regular) | 409 | 38 | soy |\n| **Royal Co 19** | Schezwan Fried Rice (Special) | 228 | 41 | soy |\n| **Dragon Hub 67** | Schezwan Fried Rice (Combo) | 272 | 51 | soy |\n\nThese options are **vegetarian**, contain **no egg**, and are currently open in Bengaluru. They’re all seasoned with Schezwan sauce and are safe given your allergen list (only soy is listed).\n\n---\n\n**Would you like to add one of these Schezwan Fried Rice dishes to your cart?**  \nJust let me know which restaurant/dish you prefer, and I’ll add it for you. If you’d like something else (e.g., a non‑veg dish without egg), just tell me and I’ll search further.",
+          "tools": [
+            "get_profile",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes"
+          ],
+          "modelCalls": 5,
+          "latencyMs": 26098,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 22032,
+      "outputTokens": 1275
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "reply": "I’m sorry – the menu catalog doesn’t currently list any vegetarian desserts priced at ₹150 or less (and all items are checked against your tree‑nut allergen).  \n\nWould you like to:\n\n* Browse desserts with a higher price limit, or  \n* Look at other sweet‑type items (e.g., fruit‑based snacks) that might be available, or  \n* Adjust your budget or allergen list so we can find something suitable?\n\nJust let me know how you’d like to proceed!",
+          "tools": [
+            "search_dishes",
+            "search_restaurants",
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "get_usual_orders"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 25323,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "I’ve double‑checked the menu catalog for Mumbai veg restaurants and searched specifically for desserts priced at ₹150 or less, while also filtering out any dishes that contain tree‑nut allergens. Unfortunately, there are no dessert items that meet all of those criteria (veg + no tree‑nut + ≤ ₹150).\n\n**What we can do next**\n\n| Option | Description |\n|--------|-------------|\n| **Raise the price limit** | I can look for veg desserts under a higher budget (e.g., ₹200, ₹250). |\n| **Different sweet‑type items** | Some restaurants offer fruit‑based snacks, kheer, or other sweet dishes that might be just over ₹150 but still affordable. |\n| **Adjust the allergen list** | If you’re willing to temporarily note a different allergen (or remove the tree‑nut restriction), we could find more options. |\n| **Pick a non‑dessert treat** | Savory snacks, chakli, or other sweet‑ish items that are under ₹150 and safe for your profile. |\n\nPlease let me know which direction you’d like to take, and I’ll quickly add the chosen item(s) to your cart and show you the order preview.",
+          "tools": [
+            "search_dishes",
+            "search_restaurants"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 13171,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "I’ve double‑checked the entire catalog for Mumbai‑based, vegetarian dishes that are **under ₹150** and free of tree‑nut allergens, looking specifically for anything labelled “dessert,” “sweet,” “ice‑cream,” or “cake.” Unfortunately, none of those categories appear in the data, so there isn’t a dessert that meets all of your criteria.\n\n**What we can do instead**\n\nBelow are a few veg‑friendly items that are under ₹150 and safe for your allergen profile. None are traditional desserts, but they are the closest sweet‑or‑snack‑type options the system currently has:\n\n| Dish | Restaurant | Price (₹) | Allergens | ETA (min) |\n|------|------------|-----------|-----------|-----------|\n| **Dabeli (Regular)** | Dosa Cafe 8 | 143 | peanut, gluten | 43 |\n| **Bhel Puri** | Dosa Cafe 8 | 114 | peanut | 58 |\n| **Vada Pav (Regular)** | Dosa Cafe 8 | 114 | gluten, peanut | 51 |\n| **Pav Bhaji (Combo)** | Dosa Cafe 8 | 143 | gluten, dairy | 53 |\n\nThese are savory street‑food items, not desserts, but they’re the only veg, tree‑nut‑free dishes priced at ₹150 or less that the catalog currently offers.\n\n---\n\n**Next step**\n\nWould you like to:\n\n1. **Add one of the above items** (e.g., Bhel Puri) to your cart and see the order preview, **or**\n2. **Relax the price limit** so we can look for actual desserts (e.g., under ₹200), **or**\n3. **Keep searching** for a different type of sweet treat that might be just above ₹150?\n\nPlease let me know which option you’d prefer, and I’ll immediately add the chosen dish to your cart and show you the preview.",
+          "tools": [
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes"
+          ],
+          "modelCalls": 6,
+          "latencyMs": 37924,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "Here’s the order preview based on the best match I could find (a veg, tree‑nut‑free snack under ₹150):\n\n**Item** | **Restaurant** | **Price (₹)** | **ETA**\n--- | --- | --- | ---\n**Bhel Puri** | Dosa Cafe 8 (Mumbai) | 114 | ~58 min\n\n**Order summary**\n- **Subtotal:** ₹114  \n- **Total:** ₹114 (no delivery charge shown)  \n- **Delivery address:** Mumbai City Centre (your profile address)  \n- **Diet:** veg (profile) – no tree‑nut allergens triggered  \n- **Allergens in dish:** peanut (not in your profile allergen list)  \n\nThis is the closest available option to a sweet‑type item under your ₹150 limit. It’s a popular street‑food snack, not a traditional dessert, but it satisfies the price, diet, and allergen constraints.\n\n**Next step:**  \nWould you like to confirm this order? If you say “yes” / “haan” / “confirm”, I’ll place the order using the confirmation ID above. If you’d prefer a different item or a higher budget for a actual dessert, just let me know!",
+          "tools": [
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 6,
+          "latencyMs": 34643,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "Your order has been placed successfully! 🎉\n\n**Order Details**\n- **Order ID:** `cccf572d-7949-4d3c-bfc2-275e328edb31`\n- **Restaurant:** Dosa Café 8 (Mumbai)\n- **Item:** Bhel Puri (1 × ₹114)\n- **Total:** ₹114\n- **Delivery Address:** Mumbai City Centre (your profile address)\n- **ETA:** ~58 minutes\n- **Status:** Placed\n\nYour order is now being prepared and will be on its way soon. You can track it anytime using the order ID above.\n\nEnjoy your snack! If you need anything else—another item, a drink, or want to check the status—just let me know.",
+          "tools": [
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 23913,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 119878,
+      "outputTokens": 6351
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "reply": "Here are a few vegetarian, dairy‑free dishes (all under ₹350) that are currently available in Delhi:\n\n| Dish | Restaurant | Cuisine | Price | ETA (min) | Allergens (not dairy) |\n|------|------------|---------|-------|-----------|------------------------|\n| **Pani Puri** | Dragon Kitchen 69 | Street Food | ₹143 | 21 | gluten |\n| **Veg Manchurian (Combo)** | Dosa Junction 51 | Chinese | ₹228 | 23 | gluten, soy |\n| **Jeera Rice (Large)** | Spice Junction 105 | North Indian | ₹228 | 31 | – (none) |\n| **Millet Khichdi (Special)** | Tadka Co 57 | Healthy | ₹270 | 29 | – (none) |\n| **Chole Bhature** | Sweet Kitchen 81 | North Indian | ₹272 | 23 | gluten |\n| **Vada Pav** | Dosa Café 21 | Street Food | ₹92 | 23 | gluten, peanut |\n\nAll of these are vegetarian and contain **no dairy** (the profile’s allergen).  \n\nWhich one would you like to add to your cart (or would you like to see more options)?",
+          "tools": [
+            "search_dishes"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 19378,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Order preview**\n\n- **Item:** Jeera Rice (Large) from **Spice Junction 105**  \n- **Price:** ₹228 (subtotal = total)  \n- **ETA:** ~31 minutes  \n- **Delivery address:** Delhi City Centre (your profile address)  \n- **Diet:** vegetarian, **no dairy** (profile allergens respected)  \n- **Confirmation ID:** `cfm_PE0yCFf0LAlRncWQlM6_hZ3vugLgFtUl` (single‑use, valid 5 min)\n\nThe total is well under your ₹350 limit, and the dish contains no dairy, so it’s safe for you.\n\n**Would you like to confirm this order?** Please reply with “yes”, “haan”, or “confirm” and I’ll place it for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 18465,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "**✅ Your order has been placed!**\n\n| Detail | Info |\n|---|---|\n| **Order ID** | `9df06e97-1fda-42d5-a5be-da476778f2e5` |\n| **Restaurant** | Spice Junction 105 |\n| **Dish** | Jeera Rice (Large) |\n| **Price** | ₹228 |\n| **Delivery address** | Delhi City Centre |\n| **ETA** | ~31 minutes |\n| **Status** | **Placed** |\n| **Confirmation time** | 2026‑12‑26 17:47:29 UTC |\n\nYour order is now being prepared and will be on its way to you shortly. You can track the live status anytime by asking me to **track** the order using the Order ID above, or I can check it for you now.\n\nEnjoy your dairy‑free vegetarian dinner! 🍚🌿",
+          "tools": [
+            "place_order"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 60168,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 33669,
+      "outputTokens": 2161
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "Here are a few “chicken biryani for two” options currently available in Hyderabad (all are non‑veg, no profile allergens):\n\n| Restaurant | Dish | Price (Rs) | Spice | ETA (min) | Rating |\n|------------|------|------------|-------|-----------|--------|\n| **Urban Express 28** | Hyderabadi Chicken Biryani (Combo) – 2‑person portion | **409** | 3 / 5 | 57 | 4.9 |\n| **Urban Express 28** | Hyderabadi Chicken Biryani (regular) | **409** | 4 | 47 | 4.8 |\n| **Tiffin Express 76** | Hyderabadi Chicken Biryani (Combo) – 2‑person portion | **286** | 5 | 23 | 4.8 |\n| **Royal Corner 4** | Hyderabadi Chicken Biryani (Large) | **286** | 4 | 30‑36 | 4.4 / 3.6 |\n\nAll of these are marked as “Combo” or “Large”, which typically serves two people.  \n\n**What would you like to order?**  \n- Pick a restaurant/dish (or let me know if you’d like something else).  \n- Once you choose, I’ll add it to your cart, show a preview, and then place the order after your confirmation.",
+          "tools": [
+            "search_dishes"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 11573,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "**Order Preview**\n\n- **Restaurant:** Tiffin Express 76 (Hyderabad)  \n- **Dish:** Hyderabadi Chicken Biryani (Combo) – 2‑person portion  \n- **Quantity:** 1 (covers two people)  \n- **Price:** Rs 286 (subtotal & total)  \n- **ETA:** ≈ 23 minutes  \n- **Delivery address:** Hyderabad City Centre (your profile address)  \n- **Diet:** non‑veg (matches your profile)  \n- **Allergens:** none (no extra allergens)\n\n**Confirmation needed**\n\nPlease reply with **“yes”**, **“confirm”**, or **“haan”** if you’d like me to place this order. Once I receive your confirmation, I’ll finalize the order for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 13794,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "**✅ Your order has been placed!**\n\n- **Order ID:** `5f3364e5-55b0-4beb-93a5-8ce464aec1f1`\n- **Restaurant:** Tiffin Express 76 (Hyderabad)\n- **Dish:** Hyderabadi Chicken Biryani (Combo) – 2‑person portion  \n- **Quantity:** 1  \n- **Total:** Rs 286  \n- **Delivery address:** Hyderabad City Centre (your profile address)  \n- **ETA:** ≈ 23 minutes  \n- **Status:** Placed  \n\nYour order is now being prepared and will be on its way soon. You can track the live status anytime using the Order ID above. Enjoy your meal!",
+          "tools": [
+            "preview_order",
+            "place_order"
+          ],
+          "modelCalls": 3,
+          "latencyMs": 11908,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 38211,
+      "outputTokens": 1978
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "status": "fail",
+      "failures": [
+        "could not complete the order"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "reply": "Here are a few **jain + gluten‑free** dishes that are currently available in Pune (all are marked `jainFriendly: true` and have no gluten in their allergen list):\n\n| Dish | Restaurant | Cuisine | Price (₹) | ETA (min) | Allergens |\n|------|------------|---------|-----------|----------|-----------|\n| **Idli Sambar (Regular)** | Tadka Junction 29 | South Indian | 286 | 17 | – |\n| **Idli Sambar** | Tadka Junction 29 | South Indian | 228 | 30 | – |\n| **Jeera Rice** | Dosa House 41 | North Indian | 228 | 27 | – |\n| **Jeera Rice** | Spice Express 89 | North Indian | 272 | 15 | – |\n| **Jeera Rice** | Masala Kitchen 17 | North Indian | 286 | 27 | – |\n| **Medu Vada (Combo)** | Tiffin Cafe 71 | South Indian | 272 | 49 | – |\n\nAll of the above are completely vegetarian, jain‑compatible, and free of gluten.  \n\n**What would you like to do next?**  \n- Add any of these dishes to your cart (just tell me the dish name or ID).  \n- Browse more options from a specific restaurant.  \n- Something else?",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "search_dishes"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 15080,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "You choose the best option that fits what I said, add it to the cart and show me the order preview.",
+          "reply": "Here’s the order preview for **one Idli Sambar** from **Tadka Junction 29**:\n\n| Item | Price (₹) |\n|------|-----------|\n| Idli Sambar (Regular) | 228 |\n\n- **Subtotal:** ₹228  \n- **Total:** ₹228  \n- **ETA:** ~30 minutes  \n- **Delivery address:** Pune City Centre (your saved address)  \n- **Diet:** Jain + Gluten‑free (no allergens)  \n\nThe order is well within any budget limits and does not require high‑value acknowledgment.\n\n**Would you like to confirm this order?** Just say “yes”, “confirm”, or “haan” and I’ll place it for you.",
+          "tools": [
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "modelCalls": 4,
+          "latencyMs": 20110,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        },
+        {
+          "user": "yes",
+          "reply": "I have updated that for you.",
+          "tools": [
+            "search_restaurants",
+            "get_menu",
+            "add_to_cart",
+            "view_cart",
+            "update_cart_item",
+            "preview_order",
+            "place_order",
+            "preview_order"
+          ],
+          "modelCalls": 8,
+          "latencyMs": 21997,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 80133,
+      "outputTokens": 2576
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "reply": "I’m sorry—I couldn’t find any vegetarian Chinese dishes that are soy‑free in Chennai right now.  \n\nWould you like me to:\n\n* search for a different cuisine (e.g., Italian, Indian, etc.) that can meet your diet and allergen needs, or  \n* check if any restaurant can create a custom soy‑free veg Chinese meal for you?\n\nPlease let me know how you’d like to proceed!",
+          "tools": [
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "get_menu",
+            "search_dishes"
+          ],
+          "modelCalls": 6,
+          "latencyMs": 22161,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 22504,
+      "outputTokens": 1022
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "status": "pass",
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "user": "make it two",
+          "reply": "Sure! I don’t have anything in your cart right now, so could you let me know which dish (or order) you’d like to “make two” of?",
+          "tools": [
+            "view_cart"
+          ],
+          "modelCalls": 2,
+          "latencyMs": 4619,
+          "provider": "nim:nvidia/nemotron-3.5-lightning-30b-a3b"
+        }
+      ],
+      "inputTokens": 6546,
+      "outputTokens": 209
+    }
+  ]
+}
