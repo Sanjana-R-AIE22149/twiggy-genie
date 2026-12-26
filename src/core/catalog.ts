@@ -211,6 +211,13 @@ export async function getMenu(
   return { restaurant, dishes: filtered };
 }
 
+function normalizeQuery(q: string): string {
+  return q
+    .trim()
+    .replace(/\bbiriyani\b/gi, "biryani")
+    .replace(/\s+/g, " ");
+}
+
 export async function searchDishes(
   db: Db,
   params: {
@@ -240,7 +247,7 @@ export async function searchDishes(
     conditions.push(ilike(restaurants.cuisine, `%${params.cuisine.trim()}%`));
   }
   if (params.query) {
-    const q = `%${params.query.trim()}%`;
+    const q = `%${normalizeQuery(params.query)}%`;
     conditions.push(or(ilike(dishes.name, q), ilike(restaurants.cuisine, q))!);
   }
   if (params.maxPrice !== undefined) {
