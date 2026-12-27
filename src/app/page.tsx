@@ -10,6 +10,7 @@ import {
   Package,
   RefreshCw,
   Send,
+  Settings,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -199,6 +200,12 @@ export default function Home() {
   const [cartBusy, setCartBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [editDiet, setEditDiet] = useState<Diet>("veg");
+  const [editAllergens, setEditAllergens] = useState("");
+  const [editCity, setEditCity] = useState("Bengaluru");
+  const [editAddress, setEditAddress] = useState("");
+  const [editBudget, setEditBudget] = useState("");
   const [error, setError] = useState<string | null>(null);
   const orderStatusMapRef = useRef<Record<string, string>>({});
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -604,6 +611,39 @@ export default function Home() {
     }
   };
 
+  const openProfileEditor = () => {
+    if (!profile) return;
+    setEditDiet(profile.diet);
+    setEditAllergens(profile.allergens.join(", "));
+    setEditCity(profile.city);
+    setEditAddress(profile.address);
+    setEditBudget(profile.budget !== null ? String(profile.budget) : "");
+    setEditingProfile(true);
+  };
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      const updated = await api<Profile>("/api/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          diet: editDiet,
+          allergens: editAllergens.split(",").map((s) => s.trim()).filter(Boolean),
+          city: editCity,
+          address: editAddress.trim(),
+          budget: editBudget.trim() ? Number(editBudget) : null,
+        }),
+      });
+      setProfile(updated);
+      setPreview(null);
+      setEditingProfile(false);
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Profile update failed");
+    }
+  };
+
   if (!token || !profile) {
     return (
       <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
@@ -768,6 +808,9 @@ export default function Home() {
             <User size={14} style={{ verticalAlign: "middle", marginRight: 4 }} />
             {profile.address}
           </span>
+          <button onClick={openProfileEditor} style={ghostBtn} title="Edit Profile" aria-label="Edit Profile">
+            <Settings size={15} />
+          </button>
           <button onClick={() => refreshAll()} style={ghostBtn} title="Refresh">
             <RefreshCw size={15} />
           </button>
@@ -780,6 +823,75 @@ export default function Home() {
       {error && (
         <div style={{ background: "#450a0a", borderBottom: "1px solid #ef4444", padding: "8px 20px", fontSize: 13 }}>
           {error}
+        </div>
+      )}
+
+      {editingProfile && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.65)",
+            display: "grid",
+            placeItems: "center",
+            padding: 16,
+            zIndex: 50,
+          }}
+        >
+          <form
+            onSubmit={saveProfile}
+            style={{
+              ...panelStyle,
+              width: "100%",
+              maxWidth: 420,
+              display: "grid",
+              gap: 12,
+              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.5)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong>Edit Profile & Guardrails</strong>
+              <button type="button" onClick={() => setEditingProfile(false)} style={chipBtn}>
+                Close
+              </button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <label style={labelStyle}>
+                <span>Diet</span>
+                <select value={editDiet} onChange={(e) => setEditDiet(e.target.value as Diet)} style={inputStyle}>
+                  <option value="veg">Veg</option>
+                  <option value="jain">Jain</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-Veg</option>
+                </select>
+              </label>
+              <label style={labelStyle}>
+                <span>City</span>
+                <select value={editCity} onChange={(e) => setEditCity(e.target.value)} style={inputStyle}>
+                  {CITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label style={labelStyle}>
+              <span>Allergens (comma-separated)</span>
+              <input value={editAllergens} onChange={(e) => setEditAllergens(e.target.value)} style={inputStyle} />
+            </label>
+            <label style={labelStyle}>
+              <span>Budget in Rs (optional)</span>
+              <input value={editBudget} onChange={(e) => setEditBudget(e.target.value)} style={inputStyle} />
+            </label>
+            <label style={labelStyle}>
+              <span>Delivery address</span>
+              <input required value={editAddress} onChange={(e) => setEditAddress(e.target.value)} style={inputStyle} />
+            </label>
+            <button type="submit" style={primaryBtn}>
+              Save Profile
+            </button>
+          </form>
         </div>
       )}
 
