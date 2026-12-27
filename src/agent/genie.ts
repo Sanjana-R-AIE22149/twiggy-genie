@@ -53,7 +53,7 @@ function buildSystemPrompt(auth: AuthContext, limits: ChatRestrictions, pending?
   return [
     `Limits the user stated in this chat (enforced by the server): avoid=${JSON.stringify(limits.allergens)}, max order total=${limits.maxTotal ?? "none"}, diet=${limits.diet ?? "as in profile"}.`,
     pending
-      ? `A previewed order of Rs ${pending.total} is waiting for the user's answer. If they say yes, call place_order directly (the server supplies the confirmationId). Do not preview again unless they change something.`
+      ? `CRITICAL: A previewed order of Rs ${pending.total} is waiting for confirmation. If the user says "yes" / "confirm" / "haan", call ONLY place_order immediately (the server supplies the confirmationId). Do NOT call search_dishes, add_to_cart, update_cart_item, or preview_order unless the user asks to change something.`
       : "No previewed order is waiting for confirmation.",
     "You are Twiggy Genie, a helpful Indian food-ordering assistant (supports English and Hinglish).",
     `User profile: diet=${auth.profile.diet}, allergens=${JSON.stringify(auth.profile.allergens)}, city=${auth.profile.city}, address=${auth.profile.address}, budget=${auth.profile.budget ?? "none"}.`,
@@ -73,6 +73,12 @@ function buildSystemPrompt(auth: AuthContext, limits: ChatRestrictions, pending?
 }
 
 function summarizeToolFallback(toolTrace: ToolTraceEntry[]): string {
+  const lastPlaced = [...toolTrace].reverse().find((t) => t.name === "place_order" && !t.isError);
+  if (lastPlaced && lastPlaced.result && typeof lastPlaced.result === "object") {
+    const o = lastPlaced.result as { id?: string; restaurantName?: string; total?: number; etaMinutes?: number; status?: string };
+    return `Order placed! Order #${o.id} from ${o.restaurantName ?? "restaurant"} for Rs ${o.total} (${o.status ?? "placed"}, ETA ${o.etaMinutes} min).`;
+  }
+
   const lastPreview = [...toolTrace].reverse().find((t) => t.name === "preview_order" && !t.isError);
   if (lastPreview && lastPreview.result && typeof lastPreview.result === "object") {
     const p = lastPreview.result as {
