@@ -102,7 +102,7 @@ const QUICK_PROMPTS = [
   "Show me my usual orders",
 ];
 
-function renderFormattedText(text: string) {
+function renderInline(text: string) {
   const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return tokens.map((tok, i) => {
     if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
@@ -110,13 +110,79 @@ function renderFormattedText(text: string) {
     }
     if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
       return (
-        <code key={i} style={{ background: "#111318", padding: "1px 5px", borderRadius: 4, fontSize: "0.9em" }}>
+        <code key={i} style={{ background: "#0d1017", padding: "1px 5px", borderRadius: 4, fontSize: "0.9em", border: "1px solid var(--border)" }}>
           {tok.slice(1, -1)}
         </code>
       );
     }
     return <span key={i}>{tok}</span>;
   });
+}
+
+function renderFormattedText(text: string) {
+  const lines = text.split("\n");
+  const blocks: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i]!;
+    if (line.trim().startsWith("|") && i + 1 < lines.length && /^\|[\s:|-]+\|/.test(lines[i + 1]!.trim())) {
+      const parseRow = (row: string) =>
+        row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+      const headers = parseRow(line);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i]!.trim().startsWith("|")) {
+        rows.push(parseRow(lines[i]!));
+        i += 1;
+      }
+      blocks.push(
+        <table key={`tbl-${i}`} className="twiggy-md-table">
+          <thead>
+            <tr>
+              {headers.map((h, hi) => (
+                <th key={hi}>{renderInline(h)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, ri) => (
+              <tr key={ri}>
+                {headers.map((_, ci) => (
+                  <td key={ci}>{renderInline(r[ci] ?? "")}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>,
+      );
+      continue;
+    }
+
+    if (/^#{1,3}\s+/.test(line)) {
+      const content = line.replace(/^#{1,3}\s+/, "");
+      blocks.push(
+        <div key={`h-${i}`} style={{ fontWeight: 700, marginTop: 6, marginBottom: 2 }}>
+          {renderInline(content)}
+        </div>,
+      );
+    } else if (/^\s*[-*]\s+/.test(line)) {
+      const content = line.replace(/^\s*[-*]\s+/, "");
+      blocks.push(
+        <div key={`li-${i}`} style={{ paddingLeft: 12, display: "flex", gap: 6 }}>
+          <span style={{ color: "var(--accent)" }}>•</span>
+          <span>{renderInline(content)}</span>
+        </div>,
+      );
+    } else if (!line.trim()) {
+      blocks.push(<div key={`sp-${i}`} style={{ height: 6 }} />);
+    } else {
+      blocks.push(<div key={`p-${i}`}>{renderInline(line)}</div>);
+    }
+    i += 1;
+  }
+
+  return blocks;
 }
 
 export default function Home() {
@@ -135,6 +201,7 @@ export default function Home() {
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const orderStatusMapRef = useRef<Record<string, string>>({});
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // Auth form state
   const [authMode, setAuthMode] = useState<"demo" | "login" | "signup">("demo");
@@ -209,6 +276,10 @@ export default function Home() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, sending]);
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -508,6 +579,21 @@ export default function Home() {
     }
   };
 
+  const clearCartNow = async () => {
+    if (cartBusy) return;
+    setError(null);
+    setCartBusy(true);
+    try {
+      const next = await api<Cart>("/api/cart", { method: "DELETE" });
+      setCart(next);
+      setPreview(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not clear cart");
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
   const cancelOrderById = async (orderId: string) => {
     setError(null);
     try {
@@ -532,12 +618,20 @@ export default function Home() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-            <Sparkles size={24} color="#f97316" />
-            <h1 style={{ margin: 0, fontSize: 22 }}>Twiggy Genie</h1>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg, #f97316, #ea580c)", display: "grid", placeItems: "center" }}>
+              <Sparkles size={20} color="#fff" />
+            </div>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>Twiggy Genie</h1>
+              <span style={{ fontSize: 12, color: "var(--muted)" }}>AI Food Ordering · MCP + Guardrails</span>
+            </div>
           </div>
-          <p style={{ margin: "0 0 20px", color: "var(--muted)", fontSize: 14 }}>
-            Dietary-safe AI food ordering with MCP tools & strict confirmation gates.
-          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "12px 0 18px" }}>
+            <span style={pillStyle}>Diet & Allergen Safe</span>
+            <span style={pillStyle}>MCP /mcp</span>
+            <span style={pillStyle}>English & Hinglish</span>
+            <span style={pillStyle}>Voice Ready</span>
+          </div>
 
           <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
             {(["demo", "login", "signup"] as const).map((m) => (
@@ -689,9 +783,9 @@ export default function Home() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16, padding: 16, maxWidth: 1400, width: "100%", margin: "0 auto" }}>
+      <div className="twiggy-grid">
         {/* Left: Genie Chat + Tool Trace */}
-        <section style={{ ...panelStyle, minWidth: 0, display: "grid", gridTemplateRows: "auto 1fr auto", height: "calc(100vh - 96px)" }}>
+        <section className="twiggy-chat-panel" style={{ ...panelStyle, minWidth: 0, display: "grid", gridTemplateRows: "auto 1fr auto" }}>
           <div style={{ paddingBottom: 10, borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <strong style={{ whiteSpace: "nowrap" }}>Genie Assistant (English / Hinglish)</strong>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -723,7 +817,7 @@ export default function Home() {
                   padding: "10px 14px",
                 }}
               >
-                <div style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>
+                <div style={{ fontSize: 14 }}>
                   {m.role === "assistant" ? renderFormattedText(m.text) : m.text}
                 </div>
                 {m.toolTrace && m.toolTrace.length > 0 && (
@@ -747,7 +841,8 @@ export default function Home() {
                 )}
               </div>
             ))}
-            {sending && <div style={{ color: "var(--muted)", fontSize: 13 }}>Genie is thinking & calling MCP tools...</div>}
+            {sending && <div className="twiggy-thinking" style={{ color: "var(--muted)", fontSize: 13 }}>Genie is thinking & calling MCP tools...</div>}
+            <div ref={chatEndRef} />
           </div>
 
           <form
@@ -795,7 +890,12 @@ export default function Home() {
                 <ShoppingBag size={16} color="#f97316" /> Cart {cart?.restaurantName ? `· ${cart.restaurantName}` : ""}
               </strong>
               {cart && cart.items.length > 0 && (
-                <span style={{ fontSize: 12, color: "var(--muted)" }}>ETA {cart.etaMinutes} min</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 12, color: "var(--muted)" }}>ETA {cart.etaMinutes} min</span>
+                  <button onClick={clearCartNow} disabled={cartBusy} style={chipBtn} title="Clear cart">
+                    Clear
+                  </button>
+                </div>
               )}
             </div>
 
@@ -880,25 +980,36 @@ export default function Home() {
               <p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>No orders yet.</p>
             ) : (
               <div style={{ display: "grid", gap: 8 }}>
-                {orders.slice(0, 5).map((o) => (
-                  <div key={o.id} style={{ background: "var(--panel-2)", border: "1px solid var(--border)", borderRadius: 8, padding: 8, fontSize: 12 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600 }}>
-                      <span>{o.restaurantName}</span>
-                      <span>Rs {o.total}</span>
+                {orders.slice(0, 5).map((o) => {
+                  const statusColor =
+                    o.status === "cancelled"
+                      ? "#ef4444"
+                      : o.status === "delivered"
+                        ? "#22c55e"
+                        : "#f97316";
+                  return (
+                    <div key={o.id} style={{ background: "var(--panel-2)", border: "1px solid var(--border)", borderRadius: 10, padding: 10, fontSize: 12 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600 }}>
+                        <span>{o.restaurantName}</span>
+                        <span>Rs {o.total}</span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, color: "var(--muted)" }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <Clock size={11} />
+                          <span style={{ color: statusColor, fontWeight: 600, textTransform: "capitalize" }}>
+                            {o.status.replaceAll("_", " ")}
+                          </span>
+                          <span>· ETA {o.etaMinutes}m</span>
+                        </span>
+                        {(o.status === "placed" || o.status === "accepted" || o.status === "preparing") && (
+                          <button onClick={() => cancelOrderById(o.id)} style={chipBtn}>
+                            Cancel
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, color: "var(--muted)" }}>
-                      <span>
-                        <Clock size={11} style={{ verticalAlign: "middle", marginRight: 3 }} />
-                        {o.status} · ETA {o.etaMinutes}m
-                      </span>
-                      {(o.status === "placed" || o.status === "preparing") && (
-                        <button onClick={() => cancelOrderById(o.id)} style={chipBtn}>
-                          Cancel
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
