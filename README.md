@@ -26,7 +26,7 @@ Dietary-safe AI food-ordering assistant built with Next.js (TypeScript), Neon Po
    ```bash
    npm run dev
    ```
-   Open `http://localhost:3000` for the web UI (Quick Demo, Auth, Genie SSE Streaming Chat with Live Tool Trace, Cart, Approval Gate, Live Order Tracking pushed to chat, Usual Orders, Time-of-Day IST Suggestions, and Voice Speech-In/Speech-Out + Hinglish).
+   Open `http://localhost:3000` for the web UI (Quick Demo, Auth, Genie SSE Streaming Chat with Live Tool Trace, Cart, Approval Gate, Live Order Tracking pushed to chat, Usual Orders, Time-of-Day IST Suggestions, and Hinglish).
 
 ## Scripts
 
