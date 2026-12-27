@@ -186,6 +186,49 @@ function renderFormattedText(text: string) {
   return blocks;
 }
 
+function encodeWavBase64(chunks: Float32Array[], inputSampleRate: number): string {
+  const totalLen = chunks.reduce((sum, c) => sum + c.length, 0);
+  const merged = new Float32Array(totalLen);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.length;
+  }
+
+  const targetRate = 16000;
+  const ratio = inputSampleRate / targetRate;
+  const outLen = Math.max(1, Math.floor(merged.length / ratio));
+  const buffer = new ArrayBuffer(44 + outLen * 2);
+  const view = new DataView(buffer);
+
+  const writeStr = (pos: number, str: string) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(pos + i, str.charCodeAt(i));
+  };
+
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + outLen * 2, true);
+  writeStr(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, targetRate, true);
+  view.setUint32(28, targetRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, outLen * 2, true);
+
+  for (let i = 0; i < outLen; i++) {
+    const sample = Math.max(-1, Math.min(1, merged[Math.floor(i * ratio)] ?? 0));
+    view.setInt16(44 + i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+  }
+
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary);
+}
+
 export default function Home() {
   const [token, setToken] = useState<string>("");
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -200,6 +243,9 @@ export default function Home() {
   const [cartBusy, setCartBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
+  const [lastTranscript, setLastTranscript] = useState("");
   const [editingProfile, setEditingProfile] = useState(false);
   const [editDiet, setEditDiet] = useState<Diet>("veg");
   const [editAllergens, setEditAllergens] = useState("");
@@ -209,7 +255,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const orderStatusMapRef = useRef<Record<string, string>>({});
   const chatEndRef = useRef<HTMLDivElement | null>(null);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const recorderRef = useRef<{ stop: () => Promise<string> } | null>(null);
 
   // Auth form state
   const [authMode, setAuthMode] = useState<"demo" | "login" | "signup">("demo");
@@ -381,7 +427,7 @@ export default function Home() {
   }, [api, orders, token]);
 
   const speakText = (text: string) => {
-    if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if ((!ttsEnabled && !voiceMode) || typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const clean = text.replace(/[*_`#|]/g, " ").replace(/\s+/g, " ").trim();
     if (!clean) return;
@@ -487,71 +533,74 @@ export default function Home() {
     }
   };
 
-  const toggleVoice = () => {
-    if (listening && recognitionRef.current) {
-      recognitionRef.current.stop();
+  const toggleVoice = async (autoSend = false) => {
+    if (listening && recorderRef.current) {
       setListening(false);
+      setVoiceState("transcribing");
+      try {
+        const audioBase64 = await recorderRef.current.stop();
+        recorderRef.current = null;
+        const res = await api<{ text: string }>("/api/voice/transcribe", {
+          method: "POST",
+          body: JSON.stringify({ audioBase64, format: "wav" }),
+        });
+        setVoiceState("idle");
+        const transcript = res.text.trim();
+        if (!transcript) {
+          setError("Didn't catch any speech. Please try again.");
+          return;
+        }
+        setLastTranscript(transcript);
+        if (autoSend || voiceMode) {
+          await sendMessage(transcript);
+        } else {
+          setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        }
+      } catch (err) {
+        setVoiceState("idle");
+        setError(err instanceof Error ? err.message : "Voice transcription failed.");
+      }
       return;
     }
 
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setError("Voice input requires Chrome or Edge (Web Speech API is not supported in this browser).");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("Microphone access is not available in this browser context.");
       return;
     }
 
     setError(null);
-    const rec = new SpeechRec() as {
-      lang: string;
-      interimResults: boolean;
-      maxAlternatives: number;
-      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-      onerror: (e: { error?: string }) => void;
-      onend: () => void;
-      start: () => void;
-      stop: () => void;
-    };
-    rec.lang = "en-IN";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    recognitionRef.current = rec;
-    setListening(true);
-
-    rec.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript ?? "";
-      if (transcript) {
-        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      }
-    };
-    rec.onerror = (event) => {
-      setListening(false);
-      recognitionRef.current = null;
-      const code = event?.error;
-      if (code === "not-allowed" || code === "service-not-allowed") {
-        setError("Microphone permission denied. Please allow mic access in your browser site settings.");
-      } else if (code === "no-speech") {
-        setError("No speech detected. Please speak clearly after clicking the mic.");
-      } else if (code === "network") {
-        setError("Browser speech service unreachable (embedded browsers often block it — try Chrome/Edge).");
-      } else {
-        setError(`Voice input failed (${code || "unknown error"}). Try Chrome or Edge.`);
-      }
-    };
-    rec.onend = () => {
-      setListening(false);
-      recognitionRef.current = null;
-    };
-
     try {
-      rec.start();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaStreamSource(stream);
+      const processor = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks: Float32Array[] = [];
+
+      processor.onaudioprocess = (e) => {
+        chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+
+      source.connect(processor);
+      processor.connect(ctx.destination);
+
+      recorderRef.current = {
+        stop: async () => {
+          processor.disconnect();
+          source.disconnect();
+          stream.getTracks().forEach((t) => t.stop());
+          const rate = ctx.sampleRate;
+          await ctx.close().catch(() => {});
+          return encodeWavBase64(chunks, rate);
+        },
+      };
+
+      setListening(true);
+      setVoiceState("recording");
     } catch (err) {
       setListening(false);
-      recognitionRef.current = null;
-      setError(err instanceof Error ? err.message : "Could not start voice recognition.");
+      setVoiceState("idle");
+      setError(err instanceof Error ? `Microphone error: ${err.message}` : "Could not access microphone.");
     }
   };
 
@@ -843,6 +892,20 @@ export default function Home() {
             <User size={14} style={{ verticalAlign: "middle", marginRight: 4 }} />
             {profile.address}
           </span>
+          <button
+            onClick={() => {
+              setTtsEnabled(true);
+              setVoiceMode(true);
+            }}
+            style={{
+              ...primaryBtn,
+              padding: "6px 12px",
+              fontSize: 13,
+            }}
+            title="Open Hands-Free Voice Ordering Mode"
+          >
+            <Mic size={14} /> Voice Mode
+          </button>
           <button onClick={openProfileEditor} style={ghostBtn} title="Edit Profile" aria-label="Edit Profile">
             <Settings size={15} />
           </button>
@@ -858,6 +921,116 @@ export default function Home() {
       {error && (
         <div style={{ background: "#450a0a", borderBottom: "1px solid #ef4444", padding: "8px 20px", fontSize: 13 }}>
           {error}
+        </div>
+      )}
+
+      {voiceMode && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.72)",
+            display: "grid",
+            placeItems: "center",
+            padding: 16,
+            zIndex: 60,
+          }}
+        >
+          <div
+            style={{
+              ...panelStyle,
+              width: "100%",
+              maxWidth: 440,
+              display: "grid",
+              gap: 16,
+              textAlign: "center",
+              boxShadow: "0 24px 60px rgba(0, 0, 0, 0.6)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Mic size={16} color="#f97316" /> Voice Ordering Mode
+              </strong>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                  }
+                  setVoiceMode(false);
+                }}
+                style={chipBtn}
+              >
+                Close
+              </button>
+            </div>
+
+            <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
+              Tap the mic, speak in English or Hinglish (e.g. &ldquo;Order spicy veg food under 300&rdquo; or &ldquo;Yes, confirm&rdquo;), then tap again to send.
+            </p>
+
+            <div style={{ display: "grid", placeItems: "center", padding: "8px 0" }}>
+              <button
+                type="button"
+                disabled={voiceState === "transcribing" || sending}
+                onClick={() => toggleVoice(true)}
+                style={{
+                  width: 96,
+                  height: 96,
+                  borderRadius: "999px",
+                  border: "2px solid rgba(255,255,255,0.18)",
+                  background:
+                    voiceState === "recording"
+                      ? "#ef4444"
+                      : voiceState === "transcribing" || sending
+                        ? "var(--panel-2)"
+                        : "linear-gradient(135deg, #f97316, #ea580c)",
+                  color: "#fff",
+                  cursor: "pointer",
+                  display: "grid",
+                  placeItems: "center",
+                  boxShadow: voiceState === "recording" ? "0 0 0 10px rgba(239,68,68,0.22)" : "0 10px 30px rgba(249,115,22,0.3)",
+                }}
+                aria-label={voiceState === "recording" ? "Stop and send voice" : "Start speaking"}
+              >
+                {voiceState === "recording" ? <MicOff size={34} /> : <Mic size={34} />}
+              </button>
+            </div>
+
+            <div style={{ fontSize: 14, fontWeight: 600 }}>
+              {voiceState === "recording"
+                ? "Listening... Tap mic to send"
+                : voiceState === "transcribing"
+                  ? "Transcribing speech..."
+                  : sending
+                    ? "Genie is preparing your reply..."
+                    : "Tap mic to speak"}
+            </div>
+
+            {lastTranscript && (
+              <div style={{ background: "var(--panel-2)", border: "1px solid var(--border)", borderRadius: 10, padding: 10, fontSize: 13, textAlign: "left" }}>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 4 }}>Last heard:</div>
+                <div>{lastTranscript}</div>
+              </div>
+            )}
+
+            <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                  }
+                }}
+                style={chipBtn}
+              >
+                Stop Speaking
+              </button>
+              <button type="button" onClick={() => sendMessage("yes")} disabled={sending} style={chipBtn}>
+                Quick &ldquo;Yes&rdquo;
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1006,7 +1179,7 @@ export default function Home() {
               placeholder="Ask in English or Hinglish (max 1000 chars)..."
               style={{ ...inputStyle, flex: 1 }}
             />
-            <button type="button" onClick={toggleVoice} style={ghostBtn} title="Voice input" aria-label="Voice input">
+            <button type="button" onClick={() => toggleVoice(false)} disabled={voiceState === "transcribing"} style={ghostBtn} title="Record voice into input" aria-label="Voice input">
               {listening ? <MicOff size={18} color="#ef4444" /> : <Mic size={18} />}
             </button>
             <button
