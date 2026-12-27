@@ -209,6 +209,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const orderStatusMapRef = useRef<Record<string, string>>({});
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   // Auth form state
   const [authMode, setAuthMode] = useState<"demo" | "login" | "signup">("demo");
@@ -487,37 +488,71 @@ export default function Home() {
   };
 
   const toggleVoice = () => {
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+
     const SpeechRec =
       (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
         .SpeechRecognition ||
       (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setError("Voice input is not supported in this browser.");
+      setError("Voice input requires Chrome or Edge (Web Speech API is not supported in this browser).");
       return;
     }
 
+    setError(null);
     const rec = new SpeechRec() as {
       lang: string;
       interimResults: boolean;
-      onresult: (e: { results: { 0: { 0: { transcript: string } } } }) => void;
-      onerror: () => void;
+      maxAlternatives: number;
+      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+      onerror: (e: { error?: string }) => void;
       onend: () => void;
       start: () => void;
+      stop: () => void;
     };
     rec.lang = "en-IN";
     rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    recognitionRef.current = rec;
     setListening(true);
+
     rec.onresult = (event) => {
       const transcript = event.results[0]?.[0]?.transcript ?? "";
-      setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      if (transcript) {
+        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
     };
-    rec.onerror = () => {
+    rec.onerror = (event) => {
       setListening(false);
-      setError("Voice input unavailable or microphone permission denied.");
+      recognitionRef.current = null;
+      const code = event?.error;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        setError("Microphone permission denied. Please allow mic access in your browser site settings.");
+      } else if (code === "no-speech") {
+        setError("No speech detected. Please speak clearly after clicking the mic.");
+      } else if (code === "network") {
+        setError("Browser speech service unreachable (embedded browsers often block it — try Chrome/Edge).");
+      } else {
+        setError(`Voice input failed (${code || "unknown error"}). Try Chrome or Edge.`);
+      }
     };
-    rec.onend = () => setListening(false);
-    rec.start();
+    rec.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      setListening(false);
+      recognitionRef.current = null;
+      setError(err instanceof Error ? err.message : "Could not start voice recognition.");
+    }
   };
 
   const handlePreview = async () => {
