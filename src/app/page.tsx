@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Clock,
@@ -15,6 +15,8 @@ import {
   Sparkles,
   Trash2,
   User,
+  Volume2,
+  VolumeX,
   Wrench,
 } from "lucide-react";
 
@@ -96,6 +98,7 @@ const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const QUICK_PROMPTS = [
   "Order something spicy under 300 in 30 mins",
   "Bhai, kuch veg aur spicy mangwa do 300 ke andar",
+  "Suggest something good for right now",
   "Show me my usual orders",
 ];
 
@@ -129,7 +132,9 @@ export default function Home() {
   const [sending, setSending] = useState(false);
   const [cartBusy, setCartBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const orderStatusMapRef = useRef<Record<string, string>>({});
 
   // Auth form state
   const [authMode, setAuthMode] = useState<"demo" | "login" | "signup">("demo");
@@ -177,6 +182,9 @@ export default function Home() {
       setProfile(me.profile);
       setCart(cartData);
       setOrders(ordersData.orders);
+      for (const o of ordersData.orders) {
+        orderStatusMapRef.current[o.id] = o.status;
+      }
       setUsuals(usualData.usual);
       setMessages(
         chatData.messages.map((m) => ({
@@ -262,25 +270,139 @@ export default function Home() {
     setAuthMode("demo");
   };
 
+  useEffect(() => {
+    if (!token) return;
+    const hasActive = orders.some((o) => o.status !== "delivered" && o.status !== "cancelled");
+    if (!hasActive) return;
+
+    const timer = window.setInterval(async () => {
+      try {
+        const data = await api<{ orders: Order[] }>("/api/orders?limit=10", undefined, token);
+        const transitions: string[] = [];
+        for (const o of data.orders) {
+          const prevStatus = orderStatusMapRef.current[o.id];
+          if (prevStatus && prevStatus !== o.status) {
+            transitions.push(`Order from **${o.restaurantName}** is now **${o.status.replaceAll("_", " ")}** (ETA ${o.etaMinutes} min).`);
+          }
+          orderStatusMapRef.current[o.id] = o.status;
+        }
+        setOrders(data.orders);
+        if (transitions.length > 0) {
+          setMessages((prev) => [
+            ...prev,
+            { role: "assistant", text: `Live Order Update: ${transitions.join(" ")}` },
+          ]);
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 15_000);
+
+    return () => window.clearInterval(timer);
+  }, [api, orders, token]);
+
+  const speakText = (text: string) => {
+    if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/[*_`#|]/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const utter = new SpeechSynthesisUtterance(clean.slice(0, 500));
+    utter.lang = "en-IN";
+    window.speechSynthesis.speak(utter);
+  };
+
   const sendMessage = async (textOverride?: string) => {
     const msg = (textOverride ?? input).trim();
     if (!msg || sending) return;
     setError(null);
     setSending(true);
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", text: msg }]);
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", text: msg },
+      { role: "assistant", text: "", toolTrace: [] },
+    ]);
+
     try {
-      const res = await api<{ reply: string; provider: string; toolTrace: ToolTrace[] }>("/api/chat", {
+      const res = await fetch("/api/chat?stream=1", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ message: msg }),
       });
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", text: res.reply, provider: res.provider, toolTrace: res.toolTrace },
-      ]);
+
+      if (!res.ok || !res.body) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `Chat failed (${res.status})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finalReply = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split("\n\n");
+        buffer = chunks.pop() ?? "";
+
+        for (const chunk of chunks) {
+          const lines = chunk.split("\n");
+          const eventLine = lines.find((l) => l.startsWith("event:"));
+          const dataLine = lines.find((l) => l.startsWith("data:"));
+          if (!eventLine || !dataLine) continue;
+          const eventName = eventLine.slice(6).trim();
+          const payload = JSON.parse(dataLine.slice(5).trim());
+
+          if (eventName === "text") {
+            setMessages((prev) => {
+              const next = [...prev];
+              const last = next[next.length - 1];
+              if (last?.role === "assistant") {
+                next[next.length - 1] = { ...last, text: last.text + payload.text };
+              }
+              return next;
+            });
+          } else if (eventName === "tool") {
+            setMessages((prev) => {
+              const next = [...prev];
+              const last = next[next.length - 1];
+              if (last?.role === "assistant") {
+                next[next.length - 1] = { ...last, toolTrace: [...(last.toolTrace ?? []), payload.tool] };
+              }
+              return next;
+            });
+          } else if (eventName === "done") {
+            finalReply = payload.reply;
+            setMessages((prev) => {
+              const next = [...prev];
+              next[next.length - 1] = {
+                role: "assistant",
+                text: payload.reply,
+                provider: payload.provider,
+                toolTrace: payload.toolTrace,
+              };
+              return next;
+            });
+          } else if (eventName === "error") {
+            throw new Error(payload?.error?.message || "Chat failed");
+          }
+        }
+      }
+
+      if (finalReply) speakText(finalReply);
       await refreshAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chat failed");
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        return last?.role === "assistant" && !last.text ? prev.slice(0, -1) : prev;
+      });
     } finally {
       setSending(false);
     }
@@ -642,8 +764,22 @@ export default function Home() {
               placeholder="Ask in English or Hinglish (max 1000 chars)..."
               style={{ ...inputStyle, flex: 1 }}
             />
-            <button type="button" onClick={toggleVoice} style={ghostBtn} title="Voice input">
+            <button type="button" onClick={toggleVoice} style={ghostBtn} title="Voice input" aria-label="Voice input">
               {listening ? <MicOff size={18} color="#ef4444" /> : <Mic size={18} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (ttsEnabled && typeof window !== "undefined" && "speechSynthesis" in window) {
+                  window.speechSynthesis.cancel();
+                }
+                setTtsEnabled((v) => !v);
+              }}
+              style={ghostBtn}
+              title={ttsEnabled ? "Mute voice replies" : "Read replies aloud"}
+              aria-label={ttsEnabled ? "Mute voice replies" : "Read replies aloud"}
+            >
+              {ttsEnabled ? <Volume2 size={18} color="#22c55e" /> : <VolumeX size={18} />}
             </button>
             <button type="submit" disabled={sending} style={primaryBtn} aria-label="Send message">
               <Send size={16} />

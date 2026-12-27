@@ -10,6 +10,7 @@ import { consume, RULES } from "../core/rate-limit";
 import type { Db } from "../db/index";
 import { chatMessages } from "../db/schema";
 import { canExecutePlaceOrder, isExplicitYes, needsSecondYes, type PendingOrder } from "./approval";
+import { getEffectiveNow, getIstMinutesSinceMidnight } from "../core/time";
 import { callWithModelBudget, getConfiguredProviders, type ProviderEntry } from "./llm";
 import { addRestrictions, NO_RESTRICTIONS, type ChatRestrictions } from "./restrictions";
 
@@ -49,13 +50,24 @@ export interface GenieChatResult {
   usage: { inputTokens: number; outputTokens: number };
 }
 
+function getMealPeriodIst(): { label: string; hint: string } {
+  const mins = getIstMinutesSinceMidnight(getEffectiveNow());
+  if (mins >= 6 * 60 && mins < 11 * 60) return { label: "breakfast/morning", hint: "idli, dosa, poha, chai, coffee, light breakfast" };
+  if (mins >= 11 * 60 && mins < 16 * 60) return { label: "lunch", hint: "thali, biryani, rice bowls, curries, meals" };
+  if (mins >= 16 * 60 && mins < 19 * 60) return { label: "evening snacks", hint: "chaat, samosa, momos, pakora, light snacks" };
+  if (mins >= 19 * 60 && mins < 23 * 60) return { label: "dinner", hint: "curries, biryani, noodles, comfort meals" };
+  return { label: "late-night", hint: "quick comfort food or late-night bites" };
+}
+
 function buildSystemPrompt(auth: AuthContext, limits: ChatRestrictions, pending?: PendingOrder): string {
+  const meal = getMealPeriodIst();
   return [
     `Limits the user stated in this chat (enforced by the server): avoid=${JSON.stringify(limits.allergens)}, max order total=${limits.maxTotal ?? "none"}, diet=${limits.diet ?? "as in profile"}.`,
     pending
       ? `CRITICAL: A previewed order of Rs ${pending.total} is waiting for confirmation. If the user says "yes" / "confirm" / "haan", call ONLY place_order immediately (the server supplies the confirmationId). Do NOT call search_dishes, add_to_cart, update_cart_item, or preview_order unless the user asks to change something.`
       : "No previewed order is waiting for confirmation.",
     "You are Twiggy Genie, a helpful Indian food-ordering assistant (supports English and Hinglish).",
+    `Current IST meal period: ${meal.label} (good fits: ${meal.hint}). Use this if the user asks for suggestions based on time of day.`,
     `User profile: diet=${auth.profile.diet}, allergens=${JSON.stringify(auth.profile.allergens)}, city=${auth.profile.city}, address=${auth.profile.address}, budget=${auth.profile.budget ?? "none"}.`,
     "",
     "Strict rules:",
