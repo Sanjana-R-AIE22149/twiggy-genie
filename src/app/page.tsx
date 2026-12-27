@@ -99,6 +99,23 @@ const QUICK_PROMPTS = [
   "Show me my usual orders",
 ];
 
+function renderFormattedText(text: string) {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
+      return <strong key={i}>{tok.slice(2, -2)}</strong>;
+    }
+    if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
+      return (
+        <code key={i} style={{ background: "#111318", padding: "1px 5px", borderRadius: 4, fontSize: "0.9em" }}>
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={i}>{tok}</span>;
+  });
+}
+
 export default function Home() {
   const [token, setToken] = useState<string>("");
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -110,6 +127,7 @@ export default function Home() {
   const [messages, setMessages] = useState<ChatItem[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [cartBusy, setCartBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -181,7 +199,8 @@ export default function Home() {
         setToken("");
       });
     }
-  }, [refreshAll]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,6 +256,10 @@ export default function Home() {
     setPreview(null);
     setMessages([]);
     setOrders([]);
+    setUsuals([]);
+    setPassword("");
+    setError(null);
+    setAuthMode("demo");
   };
 
   const sendMessage = async (textOverride?: string) => {
@@ -289,7 +312,10 @@ export default function Home() {
       const transcript = event.results[0]?.[0]?.transcript ?? "";
       setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
     };
-    rec.onerror = () => setListening(false);
+    rec.onerror = () => {
+      setListening(false);
+      setError("Voice input unavailable or microphone permission denied.");
+    };
     rec.onend = () => setListening(false);
     rec.start();
   };
@@ -325,7 +351,9 @@ export default function Home() {
   };
 
   const updateQty = async (dishId: string, quantity: number) => {
+    if (cartBusy) return;
     setError(null);
+    setCartBusy(true);
     try {
       const next = await api<Cart>(`/api/cart/items/${dishId}`, {
         method: "PATCH",
@@ -335,19 +363,26 @@ export default function Home() {
       setPreview(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Cart update failed");
+    } finally {
+      setCartBusy(false);
     }
   };
 
   const quickAddUsual = async (dishId: string) => {
+    if (cartBusy) return;
     setError(null);
+    setCartBusy(true);
     try {
       const next = await api<Cart>("/api/cart/items", {
         method: "POST",
         body: JSON.stringify({ dishId, quantity: 1 }),
       });
       setCart(next);
+      setPreview(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add usual item");
+    } finally {
+      setCartBusy(false);
     }
   };
 
@@ -449,26 +484,35 @@ export default function Home() {
                     ))}
                   </select>
                 </div>
-                <input
-                  placeholder="Allergens (comma-separated, e.g. peanut, dairy)"
-                  value={allergensText}
-                  onChange={(e) => setAllergensText(e.target.value)}
-                  style={inputStyle}
-                />
-                <input
-                  placeholder="Budget in Rs (optional)"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  style={inputStyle}
-                />
-                {authMode === "signup" && (
+                <label style={labelStyle}>
+                  <span>Allergens (comma-separated)</span>
                   <input
-                    required
-                    placeholder="Delivery address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="e.g. peanut, dairy"
+                    value={allergensText}
+                    onChange={(e) => setAllergensText(e.target.value)}
                     style={inputStyle}
                   />
+                </label>
+                <label style={labelStyle}>
+                  <span>Budget in Rs (optional)</span>
+                  <input
+                    placeholder="e.g. 400"
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    style={inputStyle}
+                  />
+                </label>
+                {authMode === "signup" && (
+                  <label style={labelStyle}>
+                    <span>Delivery address</span>
+                    <input
+                      required
+                      placeholder="e.g. 100 MG Road, Bengaluru"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      style={inputStyle}
+                    />
+                  </label>
                 )}
               </>
             )}
@@ -525,9 +569,9 @@ export default function Home() {
 
       <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16, padding: 16, maxWidth: 1400, width: "100%", margin: "0 auto" }}>
         {/* Left: Genie Chat + Tool Trace */}
-        <section style={{ ...panelStyle, display: "grid", gridTemplateRows: "auto 1fr auto", height: "calc(100vh - 96px)" }}>
-          <div style={{ paddingBottom: 10, borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <strong>Genie Assistant (English / Hinglish)</strong>
+        <section style={{ ...panelStyle, minWidth: 0, display: "grid", gridTemplateRows: "auto 1fr auto", height: "calc(100vh - 96px)" }}>
+          <div style={{ paddingBottom: 10, borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <strong style={{ whiteSpace: "nowrap" }}>Genie Assistant (English / Hinglish)</strong>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {QUICK_PROMPTS.map((q) => (
                 <button key={q} onClick={() => sendMessage(q)} style={chipBtn}>
@@ -537,7 +581,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div style={{ overflowY: "auto", padding: "14px 4px", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ overflowY: "auto", overflowX: "hidden", minWidth: 0, padding: "14px 4px", display: "flex", flexDirection: "column", gap: 12 }}>
             {messages.length === 0 && (
               <div style={{ color: "var(--muted)", fontSize: 14, textAlign: "center", marginTop: 40 }}>
                 Ask Genie to find dishes, check menus, or build a cart. Orders always require your explicit confirmation!
@@ -549,13 +593,17 @@ export default function Home() {
                 style={{
                   alignSelf: m.role === "user" ? "flex-end" : "flex-start",
                   maxWidth: "85%",
+                  minWidth: 0,
+                  overflowWrap: "anywhere",
                   background: m.role === "user" ? "#2a1d15" : "var(--panel-2)",
                   border: `1px solid ${m.role === "user" ? "#7c2d12" : "var(--border)"}`,
                   borderRadius: 12,
                   padding: "10px 14px",
                 }}
               >
-                <div style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>{m.text}</div>
+                <div style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>
+                  {m.role === "assistant" ? renderFormattedText(m.text) : m.text}
+                </div>
                 {m.toolTrace && m.toolTrace.length > 0 && (
                   <details style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>
                     <summary style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
@@ -563,11 +611,11 @@ export default function Home() {
                     </summary>
                     <div style={{ marginTop: 6, display: "grid", gap: 6 }}>
                       {m.toolTrace.map((t, ti) => (
-                        <div key={ti} style={{ background: "#111318", padding: 8, borderRadius: 6, border: "1px solid var(--border)" }}>
-                          <div style={{ color: t.isError ? "#f87171" : "#fb923c", fontWeight: 600 }}>
+                        <div key={ti} style={{ background: "#111318", padding: 8, borderRadius: 6, border: "1px solid var(--border)", overflow: "hidden" }}>
+                          <div style={{ color: t.isError ? "#f87171" : "#fb923c", fontWeight: 600, wordBreak: "break-word" }}>
                             {t.name}({JSON.stringify(t.args)})
                           </div>
-                          <pre style={{ margin: "4px 0 0", overflowX: "auto", maxHeight: 140, fontSize: 11 }}>
+                          <pre style={{ margin: "4px 0 0", overflowX: "auto", maxWidth: "100%", maxHeight: 140, fontSize: 11 }}>
                             {JSON.stringify(t.result, null, 2)}
                           </pre>
                         </div>
@@ -597,7 +645,7 @@ export default function Home() {
             <button type="button" onClick={toggleVoice} style={ghostBtn} title="Voice input">
               {listening ? <MicOff size={18} color="#ef4444" /> : <Mic size={18} />}
             </button>
-            <button type="submit" disabled={sending} style={primaryBtn}>
+            <button type="submit" disabled={sending} style={primaryBtn} aria-label="Send message">
               <Send size={16} />
             </button>
           </form>
@@ -626,10 +674,10 @@ export default function Home() {
                       <div style={{ color: "var(--muted)", fontSize: 12 }}>Rs {item.price} each</div>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <button onClick={() => updateQty(item.dishId, item.quantity - 1)} style={miniBtn}>-</button>
+                      <button onClick={() => updateQty(item.dishId, item.quantity - 1)} disabled={cartBusy} style={miniBtn} aria-label="Decrease quantity">-</button>
                       <span>{item.quantity}</span>
-                      <button onClick={() => updateQty(item.dishId, item.quantity + 1)} style={miniBtn}>+</button>
-                      <button onClick={() => updateQty(item.dishId, 0)} style={miniBtn} title="Remove">
+                      <button onClick={() => updateQty(item.dishId, item.quantity + 1)} disabled={cartBusy} style={miniBtn} aria-label="Increase quantity">+</button>
+                      <button onClick={() => updateQty(item.dishId, 0)} disabled={cartBusy} style={miniBtn} title="Remove" aria-label="Remove item">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -679,7 +727,7 @@ export default function Home() {
                     <span>
                       {u.name} <span style={{ color: "var(--muted)", fontSize: 11 }}>({u.restaurantName} · Rs {u.price})</span>
                     </span>
-                    <button onClick={() => quickAddUsual(u.dishId)} style={chipBtn}>
+                    <button onClick={() => quickAddUsual(u.dishId)} disabled={cartBusy} style={{ ...chipBtn, whiteSpace: "nowrap" }}>
                       + Add
                     </button>
                   </div>
@@ -729,6 +777,13 @@ const panelStyle: React.CSSProperties = {
   border: "1px solid var(--border)",
   borderRadius: 14,
   padding: 16,
+};
+
+const labelStyle: React.CSSProperties = {
+  display: "grid",
+  gap: 4,
+  fontSize: 12,
+  color: "var(--muted)",
 };
 
 const inputStyle: React.CSSProperties = {

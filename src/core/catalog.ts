@@ -247,8 +247,17 @@ export async function searchDishes(
     conditions.push(ilike(restaurants.cuisine, `%${params.cuisine.trim()}%`));
   }
   if (params.query) {
-    const q = `%${normalizeQuery(params.query)}%`;
-    conditions.push(or(ilike(dishes.name, q), ilike(restaurants.cuisine, q))!);
+    let cleaned = normalizeQuery(params.query);
+    if (/\bspicy\b/i.test(cleaned)) {
+      if (params.minSpice === undefined) {
+        conditions.push(sql`${dishes.spiceLevel} >= 3`);
+      }
+      cleaned = cleaned.replace(/\bspicy\b/gi, "").replace(/\s+/g, " ").trim();
+    }
+    if (cleaned) {
+      const q = `%${cleaned}%`;
+      conditions.push(or(ilike(dishes.name, q), ilike(restaurants.cuisine, q))!);
+    }
   }
   if (params.maxPrice !== undefined) {
     conditions.push(lte(dishes.price, params.maxPrice));
